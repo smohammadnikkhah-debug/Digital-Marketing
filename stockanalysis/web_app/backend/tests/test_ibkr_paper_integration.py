@@ -31,6 +31,19 @@ from app.adapters.ibkr_adapter import ReadOnlyIBKREClient, IBKRPaperReader
 
 client = TestClient(app)
 
+def _effective_ingest_key() -> str:
+    """Match router auth: prefer live env over import-time config constant."""
+    from app.config import IBKR_INGESTION_KEY as cfg_key
+    return (os.environ.get("IBKR_INGESTION_KEY") or cfg_key or "").strip()
+
+def _effective_admin_key() -> str:
+    """Match router auth: prefer live env over import-time config constant."""
+    from app.config import STOCKANALYSIS_ADMIN_KEY as cfg_key
+    return (os.environ.get("STOCKANALYSIS_ADMIN_KEY") or cfg_key or "").strip()
+
+
+
+
 
 @pytest.fixture(autouse=True)
 def setup_teardown():
@@ -150,7 +163,7 @@ class TestIBKRPaperIntegration:
         res = client.post(
             "/api/portfolio/ibkr/sync",
             json=payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res.status_code == 200
         data = res.json()
@@ -205,14 +218,14 @@ class TestIBKRPaperIntegration:
         # Ingestion-only credentials GET -> 401
         res_ingest = client.get(
             "/api/portfolio/ibkr",
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res_ingest.status_code == 401
 
         # Authenticated administrator account GET -> 200
         res = client.get(
             "/api/portfolio/ibkr",
-            headers={"X-Admin-Key": STOCKANALYSIS_ADMIN_KEY}
+            headers={"X-Admin-Key": _effective_admin_key()}
         )
         assert res.status_code == 200
         body = res.json()
@@ -394,14 +407,14 @@ class TestIBKRPaperIntegration:
         # Ingestion-only credentials GET -> 401
         res_ingest = client.get(
             "/api/portfolio/ibkr/status",
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res_ingest.status_code == 401
 
         # Authenticated administrator status GET -> 200
         res = client.get(
             "/api/portfolio/ibkr/status",
-            headers={"X-Admin-Key": STOCKANALYSIS_ADMIN_KEY}
+            headers={"X-Admin-Key": _effective_admin_key()}
         )
         assert res.status_code == 200
         body = res.json()
@@ -436,7 +449,7 @@ class TestIBKRPaperIntegration:
         res1 = client.post(
             "/api/portfolio/ibkr/sync",
             json=payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res1.status_code == 200
         assert res1.json()["success"] is True
@@ -446,7 +459,7 @@ class TestIBKRPaperIntegration:
         res2 = client.post(
             "/api/portfolio/ibkr/sync",
             json=payload,
-            headers={"Authorization": f"Bearer {IBKR_INGESTION_KEY}"}
+            headers={"Authorization": f"Bearer {_effective_ingest_key()}"}
         )
         assert res2.status_code == 200
         assert res2.json()["success"] is True
@@ -459,7 +472,7 @@ class TestIBKRPaperIntegration:
         # Attempt to trigger scanner refresh using ingestion credential
         res = client.post(
             "/api/scanner/refresh",
-            headers={"X-Admin-Key": IBKR_INGESTION_KEY}
+            headers={"X-Admin-Key": _effective_ingest_key()}
         )
         # Must be rejected because IBKR_INGESTION_KEY is not STOCKANALYSIS_ADMIN_KEY
         assert res.status_code == 401
@@ -488,7 +501,7 @@ class TestIBKRPaperIntegration:
         res2 = client.post(
             "/api/portfolio/ibkr/sync",
             json=payload_t2,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res2.status_code == 200
 
@@ -498,7 +511,7 @@ class TestIBKRPaperIntegration:
         res1 = client.post(
             "/api/portfolio/ibkr/sync",
             json=payload_t1,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res1.status_code == 400
         assert "Replay protection rejection" in res1.json()["detail"]
@@ -522,7 +535,7 @@ class TestIBKRPaperIntegration:
         res = client.post(
             "/api/portfolio/ibkr/sync",
             json=payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res.status_code == 422
         assert "LIVE brokerage account" in res.text
@@ -651,7 +664,7 @@ class TestIBKRPaperIntegration:
         res = client.post(
             "/api/portfolio/ibkr/sync",
             json=negative_payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res.status_code == 422
 
@@ -678,7 +691,7 @@ class TestIBKRPaperIntegration:
         res_future = client.post(
             "/api/portfolio/ibkr/sync",
             json=future_payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res_future.status_code == 400
         assert "Clock skew rejection" in res_future.json()["detail"]
@@ -689,7 +702,7 @@ class TestIBKRPaperIntegration:
         res_stale = client.post(
             "/api/portfolio/ibkr/sync",
             json=stale_payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res_stale.status_code == 400
         assert "Stale snapshot rejection" in res_stale.json()["detail"]
@@ -701,7 +714,7 @@ class TestIBKRPaperIntegration:
         res_valid = client.post(
             "/api/portfolio/ibkr/sync",
             json=valid_payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res_valid.status_code == 200
 
@@ -709,7 +722,7 @@ class TestIBKRPaperIntegration:
         res_dup = client.post(
             "/api/portfolio/ibkr/sync",
             json=valid_payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res_dup.status_code == 400
         assert "Duplicate snapshot rejection" in res_dup.json()["detail"]
@@ -768,7 +781,7 @@ class TestIBKRPaperIntegration:
         res1 = client.post(
             "/api/portfolio/ibkr/sync",
             json=live_managed_payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res1.status_code == 400
         assert "LIVE brokerage account" in res1.json()["detail"]
@@ -779,7 +792,7 @@ class TestIBKRPaperIntegration:
         res2 = client.post(
             "/api/portfolio/ibkr/sync",
             json=unconfirmed_payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res2.status_code == 400
         assert "Account verification failed" in res2.json()["detail"]
@@ -791,7 +804,7 @@ class TestIBKRPaperIntegration:
         res3 = client.post(
             "/api/portfolio/ibkr/sync",
             json=live_port_payload,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res3.status_code == 400
         assert "LIVE trading port" in res3.json()["detail"]
@@ -851,7 +864,7 @@ class TestIBKRPaperIntegration:
         # 3. Query read-only endpoint with ephemeral disk cache absent
         res = client.get(
             "/api/portfolio/ibkr",
-            headers={"X-Admin-Key": STOCKANALYSIS_ADMIN_KEY}
+            headers={"X-Admin-Key": _effective_admin_key()}
         )
         assert res.status_code == 200
         data = res.json()
@@ -1005,14 +1018,14 @@ class TestIBKRPaperIntegration:
         res1 = client.post(
             "/api/portfolio/ibkr/sync",
             json=p1,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res1.status_code == 200
 
         # Check bound account status
         status1 = client.get(
             "/api/portfolio/ibkr/status",
-            headers={"X-Admin-Key": STOCKANALYSIS_ADMIN_KEY}
+            headers={"X-Admin-Key": _effective_admin_key()}
         ).json()
         assert status1["account_id"] == "DU_PRIMARY"
 
@@ -1034,7 +1047,7 @@ class TestIBKRPaperIntegration:
         res2 = client.post(
             "/api/portfolio/ibkr/sync",
             json=p2_silent_switch,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res2.status_code == 400
         assert "Account binding rejection" in res2.json()["detail"]
@@ -1044,7 +1057,7 @@ class TestIBKRPaperIntegration:
         res3_unauth = client.post(
             "/api/portfolio/ibkr/bind-account",
             json={"account_id": "DU_SECONDARY", "reason": "Unauthorized bind attempt"},
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         # Ingestion key does not grant admin access
         assert res3_unauth.status_code == 401
@@ -1053,7 +1066,7 @@ class TestIBKRPaperIntegration:
         res4_live = client.post(
             "/api/portfolio/ibkr/bind-account",
             json={"account_id": "U1234567", "reason": "Attempting live account bind"},
-            headers={"X-Admin-Key": STOCKANALYSIS_ADMIN_KEY}
+            headers={"X-Admin-Key": _effective_admin_key()}
         )
         assert res4_live.status_code == 400
         assert "Live brokerage account" in res4_live.json()["detail"]
@@ -1062,7 +1075,7 @@ class TestIBKRPaperIntegration:
         res5_admin = client.post(
             "/api/portfolio/ibkr/bind-account",
             json={"account_id": "DU_SECONDARY", "reason": "Authorized paper account migration"},
-            headers={"X-Admin-Key": STOCKANALYSIS_ADMIN_KEY}
+            headers={"X-Admin-Key": _effective_admin_key()}
         )
         assert res5_admin.status_code == 200
         assert res5_admin.json()["status"] == "SUCCESS"
@@ -1073,7 +1086,7 @@ class TestIBKRPaperIntegration:
         res6 = client.post(
             "/api/portfolio/ibkr/sync",
             json=p2_silent_switch,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res6.status_code == 200
         assert res6.json()["status"]["account_id"] == "DU_SECONDARY"
@@ -1084,7 +1097,7 @@ class TestIBKRPaperIntegration:
         res7_old = client.post(
             "/api/portfolio/ibkr/sync",
             json=p1,
-            headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+            headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
         )
         assert res7_old.status_code == 400
         assert "Account binding rejection" in res7_old.json()["detail"]
@@ -1104,7 +1117,7 @@ class TestIBKRPaperIntegration:
             # Status endpoint reports DISABLED without modifying or deleting database records
             res = client.get(
                 "/api/portfolio/ibkr",
-                headers={"X-Admin-Key": STOCKANALYSIS_ADMIN_KEY}
+                headers={"X-Admin-Key": _effective_admin_key()}
             )
             assert res.status_code == 200
             data = res.json()
@@ -1128,7 +1141,7 @@ class TestIBKRPaperIntegration:
             res_sync = client.post(
                 "/api/portfolio/ibkr/sync",
                 json=payload,
-                headers={"X-IBKR-Ingest-Key": IBKR_INGESTION_KEY}
+                headers={"X-IBKR-Ingest-Key": _effective_ingest_key()}
             )
             assert res_sync.status_code == 400
             assert "soft-disabled" in res_sync.json()["detail"]

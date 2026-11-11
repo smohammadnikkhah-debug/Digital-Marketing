@@ -83,11 +83,15 @@ INGEST_AUTH = {"X-IBKR-Ingest-Key": "test_gateway_ibkr_ingest_key_2026"}
 
 
 def seed_test_paper_account(db, account_id="DU1234567", cash=50000.0, positions=None):
-    """Seeds test snapshot with paper account and long holdings."""
+    """Seeds test snapshot with paper account and long holdings.
+
+    D2.7B-1+: default holdings use PYPL (USER_POLICY ALLOWED). Prior AAPL fixtures
+    failed closed under POLICY_UNKNOWN_CLASSIFICATION.
+    """
     if positions is None:
         positions = [
             {
-                "symbol": "AAPL",
+                "symbol": "PYPL",
                 "sec_type": "STK",
                 "position": 100.0,
                 "market_price": 200.0,
@@ -185,7 +189,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
     # =========================================================================
     def test_criterion_01_concurrent_claims_prevent_double_lease(self):
         """Simultaneous claims on the same APPROVED order across threads allow exactly 1 success; other fails with 409."""
-        payload = {"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+        payload = {"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         prop = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload).json()["order"]
         order_id = prop["order_id"]
         client.post(f"/api/portfolio/ibkr/orders/{order_id}/approve", headers=ADMIN_AUTH)
@@ -221,7 +225,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
         """Client idempotency key returns identical order; replayed agent report does not duplicate events."""
         idempotency_key = "idemp_test_d22_001"
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "quantity": 2.0,
             "limit_price": 200.0,
@@ -265,7 +269,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
     # =========================================================================
     def test_criterion_03_durability_across_process_restart(self):
         """Simulates full server process restart; validates order state, claims, and audit history survive."""
-        payload = {"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+        payload = {"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         prop = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload).json()["order"]
         order_id = prop["order_id"]
         client.post(f"/api/portfolio/ibkr/orders/{order_id}/approve", headers=ADMIN_AUTH)
@@ -292,7 +296,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
     # =========================================================================
     def test_criterion_04_emergency_stop_halts_pipeline_and_quarantines_inflight(self):
         """Engaging Emergency Stop immediately halts approvals, claims, and quarantines in-flight submissions."""
-        payload = {"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+        payload = {"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         prop = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload).json()["order"]
         order_id = prop["order_id"]
 
@@ -329,7 +333,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
     # =========================================================================
     def test_criterion_05_lowering_risk_limits_blocks_pending_order_approval(self):
         """Orders proposed under higher limit are blocked from approval if limit is lowered prior to approval."""
-        payload = {"symbol": "AAPL", "action": "BUY", "quantity": 2.0, "limit_price": 200.0}  # $400
+        payload = {"symbol": "PYPL", "action": "BUY", "quantity": 2.0, "limit_price": 200.0}  # $400
         prop = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload).json()["order"]
         order_id = prop["order_id"]
         self.assertEqual(prop["status"], "AWAITING_APPROVAL")
@@ -361,7 +365,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
                 order_id=f"ORD-PRIOR-{i:03d}",
                 client_order_id=f"cl_prior_{i}",
                 account_id="DU1234567",
-                symbol="AAPL",
+                symbol="PYPL",
                 action="BUY",
                 order_type="LIMIT",
                 quantity=1.0,
@@ -382,7 +386,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
         self.assertEqual(metrics["daily_orders_count"], 0)
 
         # Propose order today -> must succeed
-        payload = {"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+        payload = {"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         p = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload)
         self.assertEqual(p.status_code, 200)
         self.assertEqual(p.json()["order"]["status"], "AWAITING_APPROVAL")
@@ -421,7 +425,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
         # Seed paper snapshot with only $150 USD cash
         seed_test_paper_account(self.db, cash=150.0)
 
-        payload = {"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}  # $200 notional > $150
+        payload = {"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}  # $200 notional > $150
         resp = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload)
         self.assertEqual(resp.status_code, 200)
         order = resp.json()["order"]
@@ -440,7 +444,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
         res_yf = market_data_service.validate_quote(
             {
                 "source": "YAHOO_FINANCE",
-                "symbol": "AAPL",
+                "symbol": "PYPL",
                 "bid": 200.0,
                 "ask": 200.10,
                 "last": 200.05,
@@ -456,7 +460,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
         res_synth = market_data_service.validate_quote(
             {
                 "source": "IBKR_STREAMING_L1",
-                "symbol": "AAPL",
+                "symbol": "PYPL",
                 "bid": 200.0,
                 "ask": 200.10,
                 "last": 200.05,
@@ -474,7 +478,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
         res_stale = market_data_service.validate_quote(
             {
                 "source": "IBKR_STREAMING_L1",
-                "symbol": "AAPL",
+                "symbol": "PYPL",
                 "bid": 200.0,
                 "ask": 200.10,
                 "last": 200.05,
@@ -492,7 +496,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
         res_collar = market_data_service.validate_quote(
             {
                 "source": "IBKR_STREAMING_L1",
-                "symbol": "AAPL",
+                "symbol": "PYPL",
                 "bid": 200.0,
                 "ask": 200.10,
                 "last": 200.05,
@@ -512,7 +516,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
         """Proposals for live accounts ('U...') or agent connection to live ports (4001, 7496) are strictly rejected."""
         # 1. Live account rejection in backend API & service boundary (D2.3A.1)
         seed_test_paper_account(self.db, account_id="U9876543")  # Live account prefix
-        payload = {"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+        payload = {"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         resp = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload)
         self.assertEqual(resp.status_code, 400)
         self.assertTrue(
@@ -532,7 +536,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
     # =========================================================================
     def test_criterion_11_partial_fills_quarantine_and_manual_reconciliation(self):
         """Partial fill updates progress; UNKNOWN outcome quarantines order; admin reconciles to FILLED."""
-        payload = {"symbol": "AAPL", "action": "BUY", "quantity": 2.0, "limit_price": 200.0}
+        payload = {"symbol": "PYPL", "action": "BUY", "quantity": 2.0, "limit_price": 200.0}
         prop = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload).json()["order"]
         order_id = prop["order_id"]
         client.post(f"/api/portfolio/ibkr/orders/{order_id}/approve", headers=ADMIN_AUTH)
@@ -634,7 +638,7 @@ class TestStageD22TransactionalPipeline(unittest.TestCase):
 
         # Execution key calling admin propose -> 401
         self.assertEqual(
-            client.post("/api/portfolio/ibkr/orders/propose", headers=EXEC_AUTH, json={"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}).status_code,
+            client.post("/api/portfolio/ibkr/orders/propose", headers=EXEC_AUTH, json={"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}).status_code,
             401
         )
 

@@ -294,6 +294,43 @@ class AgentHeartbeatRequest(BaseModel):
 # Administrator Order Management Endpoints (Requires Admin Session / Key)
 # -----------------------------------------------------------------------------
 
+def _user_policy_check(order: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    risk = order.get("risk_check") or {}
+    for check in risk.get("checks") or []:
+        if check.get("name") == "user_policy_eligibility":
+            return check
+    return None
+
+
+def _structured_propose_detail(
+    *,
+    error_code: str,
+    message: str,
+    reason_codes: Optional[List[str]] = None,
+    user_policy_status: Optional[str] = None,
+    failed_reasons: Optional[List[str]] = None,
+    order: Optional[Dict[str, Any]] = None,
+    proposal_persisted: bool = False,
+) -> Dict[str, Any]:
+    """Structured client-facing propose error body (no secrets / stack traces)."""
+    detail: Dict[str, Any] = {
+        "error_code": error_code,
+        "message": message,
+        "pipeline": "D2.1_IBKR_LEGACY_PROPOSE",
+        "broker_submission_attempted": False,
+        "proposal_persisted": proposal_persisted,
+    }
+    if reason_codes is not None:
+        detail["reason_codes"] = reason_codes
+    if user_policy_status is not None:
+        detail["user_policy_status"] = user_policy_status
+    if failed_reasons is not None:
+        detail["failed_reasons"] = failed_reasons
+    if order is not None:
+        detail["order"] = order
+    return detail
+
+
 @router.post("/orders/propose", dependencies=[Depends(verify_admin_authorization)])
 def propose_paper_order(
     proposal: PaperOrderProposal,
@@ -301,17 +338,179 @@ def propose_paper_order(
 ):
     """Proposes a new paper limit order and immediately evaluates risk invariants.
 
-    If risk checks pass, transitions DRAFT -> AWAITING_APPROVAL.
-    If risk checks fail, transitions DRAFT -> REJECTED.
+    Legacy Stage D2.1 path (default broker=ibkr). Does not submit to any broker.
+    USER_POLICY failures return structured HTTP 422 (fail-closed).
+    Unexpected server/database failures remain HTTP 500 with safe diagnostics.
     """
+    import logging
+    from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+    logger = logging.getLogger("ibkr_propose")
     try:
         order = order_execution_service.propose_order(db, proposal, actor="ADMIN")
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=_structured_propose_detail(
+                error_code="PROPOSAL_VALIDATION_ERROR",
+                message=str(e),
+            ),
+        )
+    except IntegrityError as e:
+        logger.warning(
+            "propose IntegrityError (no broker submit): %s",
+            type(e).__name__,
+        )
+        raise HTTPException(
+            status_code=409,
+            detail=_structured_propose_detail(
+                error_code="PROPOSAL_CONFLICT",
+                message="Duplicate or conflicting proposal could not be persisted.",
+            ),
+        )
+    except SQLAlchemyError as e:
+        logger.exception(
+            "propose database failure (no broker submit): %s",
+            type(e).__name__,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail=_structured_propose_detail(
+                error_code="PROPOSAL_PERSISTENCE_FAILURE",
+                message="Order proposal could not be persisted due to a database error.",
+            ),
+        )
+    except Exception as e:
+        logger.exception(
+            "propose unexpected failure (no broker submit): %s",
+            type(e).__name__,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail=_structured_propose_detail(
+                error_code="PROPOSAL_INTERNAL_ERROR",
+                message="Order proposal failed due to an unexpected server error.",
+            ),
+        )
+
+    policy_check = _user_policy_check(order)
+    if order.get("status") == "REJECTED" and policy_check and not policy_check.get("passed"):
+        risk = order.get("risk_check") or {}
+        raise HTTPException(
+            status_code=422,
+            detail=_structured_propose_detail(
+                error_code="USER_POLICY_REJECTED",
+                message=(
+                    policy_check.get("detail")
+                    or "USER_POLICY rejected this symbol (fail-closed)."
+                ),
+                reason_codes=list(policy_check.get("reason_codes") or []),
+                user_policy_status=policy_check.get("user_policy_status"),
+                failed_reasons=list(
+                    risk.get("failed_reasons") or risk.get("failure_reasons") or []
+                ),
+                order=order,
+                proposal_persisted=True,
+            ),
+        )
+
+    return {
+        "success": True,
+        "pipeline": "D2.1_IBKR_LEGACY_PROPOSE",
+        "broker_submission_attempted": False,
+        "order": order,
+    }
+
+
+@router.get("/market-data/quote-preview/{symbol}", dependencies=[Depends(verify_admin_authorization)])
+def preview_broker_quote(symbol: str):
+    """Read-only Alpaca IEX quote preview for UI display (never places orders).
+
+    Informational only for the legacy D2.1 propose form. Does not authorize
+    execution, does not attach quotes to IBKR propose payloads, and does not
+    connect D2.1 submit to the Alpaca D2.7 pipeline.
+    """
+    from datetime import datetime, timezone
+
+    sym = (symbol or "").strip().upper()
+    if not sym or len(sym) > 5 or not sym.isalpha():
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error_code": "INVALID_SYMBOL",
+                "message": f"Invalid symbol '{symbol}'.",
+                "quote_available": False,
+            },
+        )
+
+    try:
+        from app.services.alpaca_readonly import AlpacaReadOnlyClient
+
+        client = AlpacaReadOnlyClient()
+        raw = client.get_quotes([sym]) or {}
+        quote = raw.get(sym) or raw.get(sym.upper())
+    except Exception as exc:
+        import logging
+        logging.getLogger("ibkr_propose").warning(
+            "quote-preview unavailable for %s: %s", sym, type(exc).__name__
+        )
         return {
             "success": True,
-            "order": order
+            "quote_available": False,
+            "symbol": sym,
+            "source": None,
+            "reason": "BROKER_QUOTE_UNAVAILABLE",
+            "broker_submission_attempted": False,
+            "pipeline_note": (
+                "Legacy D2.1 propose uses operator-entered limit prices; "
+                "Alpaca D2.7 execution quotes are separate and not wired here."
+            ),
         }
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+
+    if not quote:
+        return {
+            "success": True,
+            "quote_available": False,
+            "symbol": sym,
+            "source": None,
+            "reason": "NO_QUOTE_RETURNED",
+            "broker_submission_attempted": False,
+        }
+
+    bid = float(quote.get("bid") or 0)
+    ask = float(quote.get("ask") or 0)
+    ts = quote.get("quote_timestamp") or quote.get("timestamp")
+    age = quote.get("quote_age_seconds")
+    source = str(quote.get("source") or "ALPACA_IEX").upper()
+    fresh = bool(quote.get("meets_30s_freshness")) if "meets_30s_freshness" in quote else (
+        age is not None and float(age) <= 30.0
+    )
+    spread_pct = quote.get("spread_pct")
+    if spread_pct is None and bid > 0 and ask >= bid:
+        mid = (bid + ask) / 2.0
+        spread_pct = ((ask - bid) / mid) * 100.0 if mid > 0 else None
+
+    return {
+        "success": True,
+        "quote_available": bid > 0 and ask >= bid,
+        "symbol": sym,
+        "source": source,
+        "bid": bid if bid > 0 else None,
+        "ask": ask if ask > 0 else None,
+        "midpoint": quote.get("midpoint"),
+        "spread_pct": spread_pct,
+        "quote_timestamp": ts,
+        "quote_age_seconds": age,
+        "fresh": fresh,
+        "is_delayed": bool(quote.get("is_delayed", False)),
+        "is_synthetic": bool(quote.get("is_synthetic", False)),
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "broker_submission_attempted": False,
+        "pipeline_note": (
+            "Display-only Alpaca IEX quote. Operator limit price remains independent. "
+            "Legacy D2.1 Submit Proposal does not send this quote to Alpaca execution."
+        ),
+    }
 
 
 @router.get("/orders", dependencies=[Depends(verify_admin_authorization)])

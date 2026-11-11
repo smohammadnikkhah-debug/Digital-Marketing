@@ -48,6 +48,7 @@ from app.services.order_execution_service import (
     ORDERS_SETTING_KEY,
 )
 from app.main import app
+from tests.http_contract_helpers import detail_text
 
 # Import execution agent
 AGENT_SCRIPT = Path(__file__).resolve().parent.parent.parent.parent / "ibkr_adapter" / "ibkr_execution_agent.py"
@@ -115,7 +116,7 @@ def seed_test_paper_account(db, account_id=AUTHORITATIVE_BOUND_ACCOUNT, cash_bal
         buying_power=cash_balance * 2.0,
         positions=[
             IBKRPositionSchema(
-                symbol="AAPL",
+                symbol="PYPL",
                 position=100.0,
                 market_price=200.0,
                 market_value=20000.0,
@@ -407,7 +408,7 @@ class TestD23A1FinalVerification(unittest.TestCase):
         # ---------------------------------------------------------------------
         # Direct API proposal with valid format but unbound account (DU999999)
         payload_du = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "quantity": 1.0,
             "limit_price": 200.0,
@@ -415,11 +416,11 @@ class TestD23A1FinalVerification(unittest.TestCase):
         }
         resp_prop_du = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload_du)
         self.assertEqual(resp_prop_du.status_code, 400)
-        self.assertIn("does not match explicitly bound", resp_prop_du.json()["detail"])
+        self.assertIn("does not match explicitly bound", detail_text(resp_prop_du))
 
         # Direct API proposal with valid format DF account (DF888888)
         payload_df = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "quantity": 1.0,
             "limit_price": 200.0,
@@ -427,12 +428,12 @@ class TestD23A1FinalVerification(unittest.TestCase):
         }
         resp_prop_df = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload_df)
         self.assertEqual(resp_prop_df.status_code, 400)
-        self.assertIn("does not match explicitly bound", resp_prop_df.json()["detail"])
+        self.assertIn("does not match explicitly bound", detail_text(resp_prop_df))
 
         # Direct Service call
         with self.assertRaises(ValueError) as ctx:
             prop = PaperOrderProposal(
-                symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0, account_id=UNBOUND_VALID_ACCOUNT
+                symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0, account_id=UNBOUND_VALID_ACCOUNT
             )
             order_execution_service.propose_order(self.db, prop)
         self.assertIn("does not match explicitly bound", str(ctx.exception))
@@ -441,7 +442,7 @@ class TestD23A1FinalVerification(unittest.TestCase):
         # 2. Approval Boundary: Direct API & Service Calls
         # ---------------------------------------------------------------------
         # Create a valid order under currently bound DUR257161
-        valid_prop = PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0)
+        valid_prop = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0)
         valid_order = order_execution_service.propose_order(self.db, valid_prop)
         order_id = valid_order["order_id"]
 
@@ -451,7 +452,7 @@ class TestD23A1FinalVerification(unittest.TestCase):
         # Direct API approval must fail closed because order.account_id (DUR257161) != new bound account (DU999999)
         resp_appr = client.post(f"/api/portfolio/ibkr/orders/{order_id}/approve", headers=ADMIN_AUTH)
         self.assertEqual(resp_appr.status_code, 400)
-        self.assertIn("does not match currently bound paper account", resp_appr.json()["detail"])
+        self.assertIn("does not match currently bound paper account", detail_text(resp_appr))
 
         # Direct Service approval must fail closed
         with self.assertRaises(ValueError) as ctx:
@@ -469,7 +470,7 @@ class TestD23A1FinalVerification(unittest.TestCase):
         claim_payload_unbound = {"agent_id": "agent_alpha", "account_id": UNBOUND_VALID_ACCOUNT}
         resp_claim_du = client.post(f"/api/portfolio/ibkr/execution/orders/{order_id}/claim", headers=EXEC_AUTH, json=claim_payload_unbound)
         self.assertEqual(resp_claim_du.status_code, 400)
-        self.assertIn("does not match order account", resp_claim_du.json()["detail"])
+        self.assertIn("does not match order account", detail_text(resp_claim_du))
 
         # Direct Service claim with unbound account
         with self.assertRaises(ValueError) as ctx:
@@ -497,7 +498,7 @@ class TestD23A1FinalVerification(unittest.TestCase):
         # 5. Completely Unbound State (Zero Fallback)
         # ---------------------------------------------------------------------
         # Propose another order under bound account to test approval rejection when unbound
-        prop_awaiting = PaperOrderProposal(symbol="MSFT", action="BUY", quantity=1.0, limit_price=300.0)
+        prop_awaiting = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=300.0)
         order_awaiting = order_execution_service.propose_order(self.db, prop_awaiting)
         order_id_awaiting = order_awaiting["order_id"]
 
@@ -509,17 +510,17 @@ class TestD23A1FinalVerification(unittest.TestCase):
         # Direct API proposal when completely unbound
         resp_unbound_prop = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload_du)
         self.assertEqual(resp_unbound_prop.status_code, 400)
-        self.assertIn("no valid ibkr paper account is explicitly bound", resp_unbound_prop.json()["detail"].lower())
+        self.assertIn("no valid ibkr paper account is explicitly bound", detail_text(resp_unbound_prop))
 
         # Direct API approval when completely unbound
         resp_unbound_appr = client.post(f"/api/portfolio/ibkr/orders/{order_id_awaiting}/approve", headers=ADMIN_AUTH)
         self.assertEqual(resp_unbound_appr.status_code, 400)
-        self.assertIn("no valid ibkr paper account is currently bound", resp_unbound_appr.json()["detail"].lower())
+        self.assertIn("no valid ibkr paper account is currently bound", detail_text(resp_unbound_appr))
 
         # Direct API claim when completely unbound
         resp_unbound_claim = client.post(f"/api/portfolio/ibkr/execution/orders/{order_id}/claim", headers=EXEC_AUTH, json={"agent_id": "agent_alpha"})
         self.assertEqual(resp_unbound_claim.status_code, 400)
-        self.assertIn("does not match active bound paper account", resp_unbound_claim.json()["detail"].lower())
+        self.assertIn("does not match active bound paper account", detail_text(resp_unbound_claim))
 
 
 if __name__ == "__main__":

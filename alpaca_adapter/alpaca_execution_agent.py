@@ -7,7 +7,7 @@ established for StockAnalysis.
 Safety Invariants:
 1. GATED EXECUTION: Gated by ALPACA_EXECUTION_ENABLED and ALPACA_EMERGENCY_STOP.
 2. REGULAR HOURS ONLY: Orders permitted only during regular US market hours (9:30 AM - 4:00 PM ET).
-3. SINGLE-VENUE SPREAD GATE: Rejects quotes where IEX spread > 0.5% of midpoint.
+3. SINGLE-VENUE SPREAD GATE: Rejects quotes where IEX spread > 1.0% of midpoint (D2.6/D2.7B-1 pilot).
 4. PRICE COLLAR: Enforces 5.0% price collar against IEX midpoint.
 5. STRICT LIMIT ORDERS: All orders must be LIMIT, cash-only, long-only equities.
 6. IDEMPOTENCY: Every order uses deterministic client_order_id.
@@ -45,7 +45,6 @@ from app.services.market_data_service import (
     market_data_service,
     MarketQuote,
     DEFAULT_PRICE_COLLAR_PCT,
-    DEFAULT_MAX_SPREAD_PCT,
     DEFAULT_MAX_QUOTE_AGE_SECONDS,
 )
 
@@ -60,7 +59,8 @@ class AlpacaExecutionAgent:
         agent_id: Optional[str] = None,
         adapter: Optional[AlpacaPaperAdapter] = None,
         max_order_notional: float = 500.0,
-        max_spread_pct: float = DEFAULT_MAX_SPREAD_PCT,
+        # Pilot-aligned default (1.0%). Callers may tighten further.
+        max_spread_pct: float = 1.0,
         price_collar_pct: float = DEFAULT_PRICE_COLLAR_PCT,
         max_quote_age_seconds: float = DEFAULT_MAX_QUOTE_AGE_SECONDS,
     ):

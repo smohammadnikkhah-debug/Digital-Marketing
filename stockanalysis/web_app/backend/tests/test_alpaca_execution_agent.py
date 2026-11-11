@@ -7,14 +7,18 @@ Validates the full pre-execution and execution pipeline of AlpacaExecutionAgent:
 4. Notional cap rejection ($500 max).
 5. Zero or negative quantity rejection.
 6. Non-regular session rejection (outside 9:30 AM - 4:00 PM ET).
-7. Wide IEX spread rejection (> 0.5% threshold).
+7. Wide IEX spread rejection (> 1.0% threshold).
 8. Price collar rejection (> 5% from midpoint).
 9. Stale quote rejection (> 30s).
 10. Non-executing build guard blocks real API submission.
 11. Simulated successful order submission with mock client.
 12. Ambiguous network timeout triggers quarantine.
+
+D2.7B-1 fixture note:
+Fixtures use PYPL (USER_POLICY ALLOWED via explicit payment-network evidence).
+Prior AAPL fixtures failed closed under POLICY_UNKNOWN_CLASSIFICATION before
+later risk assertions ran — that was intended policy behaviour, not a weakened gate.
 """
-import copy
 import os
 import sys
 import unittest
@@ -33,6 +37,9 @@ if str(_BACKEND_DIR) not in sys.path:
 from alpaca_adapter.alpaca_paper_adapter import AlpacaPaperAdapter
 from alpaca_adapter.alpaca_execution_agent import AlpacaExecutionAgent
 
+# USER_POLICY ALLOWED fixture (explicit payment-network evidence)
+POLICY_ALLOWED_SYMBOL = "PYPL"
+
 
 class TestAlpacaExecutionAgent(unittest.TestCase):
     """Validation test suite for AlpacaExecutionAgent."""
@@ -43,7 +50,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
             agent_id="test_alpaca_agent",
             adapter=self.mock_adapter,
             max_order_notional=500.0,
-            max_spread_pct=0.5,
+            max_spread_pct=1.0,
             price_collar_pct=5.0,
             max_quote_age_seconds=30.0,
         )
@@ -62,7 +69,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
 
         res = self.agent.execute_paper_order(
             order_id=1,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=1,
             limit_price=200.0,
         )
@@ -77,7 +84,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
 
         res = self.agent.execute_paper_order(
             order_id=2,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=1,
             limit_price=200.0,
         )
@@ -93,7 +100,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         # 3 shares at $200.00 = $600.00 > $500.00
         res = self.agent.execute_paper_order(
             order_id=3,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=3,
             limit_price=200.0,
         )
@@ -108,7 +115,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
 
         res_zero = self.agent.execute_paper_order(
             order_id=4,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=0,
             limit_price=200.0,
         )
@@ -124,9 +131,9 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         # Post-market: 21:00 UTC (17:00 ET) on a Wednesday
         post_market_time = datetime(2026, 10, 21, 21, 0, 0, tzinfo=timezone.utc)
         self.mock_adapter.get_latest_quotes.return_value = {
-            "AAPL": {
+            POLICY_ALLOWED_SYMBOL: {
                 "source": "ALPACA_IEX",
-                "symbol": "AAPL",
+                "symbol": POLICY_ALLOWED_SYMBOL,
                 "bid": 199.90,
                 "ask": 200.10,
                 "quote_timestamp": post_market_time.isoformat(),
@@ -135,7 +142,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
 
         res = self.agent.execute_paper_order(
             order_id=5,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=1,
             limit_price=200.0,
             now_utc=post_market_time,
@@ -143,28 +150,28 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         self.assertEqual(res["status"], "REJECTED")
         self.assertIn("POST_MARKET", res["reason"])
 
-    # 7. Wide IEX Spread Rejection (> 0.5% threshold)
+    # 7. Wide IEX Spread Rejection (> 1.0% threshold)
     def test_07_wide_iex_spread_rejection(self):
-        """Verifies single-venue quotes with spreads > 0.5% of midpoint are rejected."""
+        """Verifies single-venue quotes with spreads > 1.0% of midpoint are rejected."""
         self.agent.emergency_stop = False
         self.agent.execution_enabled = True
 
         # Regular session: 14:30 UTC (10:30 ET)
         reg_time = datetime(2026, 10, 21, 14, 30, 0, tzinfo=timezone.utc)
-        # Midpoint $200.00, Spread $2.00 (1.0% > 0.5% threshold)
+        # Midpoint $200.00, Spread $4.00 (2.0% > 1.0% threshold)
         self.mock_adapter.get_latest_quotes.return_value = {
-            "AAPL": {
+            POLICY_ALLOWED_SYMBOL: {
                 "source": "ALPACA_IEX",
-                "symbol": "AAPL",
-                "bid": 199.00,
-                "ask": 201.00,
+                "symbol": POLICY_ALLOWED_SYMBOL,
+                "bid": 198.00,
+                "ask": 202.00,
                 "quote_timestamp": reg_time.isoformat(),
             }
         }
 
         res = self.agent.execute_paper_order(
             order_id=6,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=1,
             limit_price=200.0,
             now_utc=reg_time,
@@ -179,11 +186,11 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         self.agent.execution_enabled = True
 
         reg_time = datetime(2026, 10, 21, 14, 30, 0, tzinfo=timezone.utc)
-        # Midpoint $200.00, Spread $0.20 (0.1% <= 0.5%)
+        # Midpoint $200.00, Spread $0.20 (0.1% <= 1.0%)
         self.mock_adapter.get_latest_quotes.return_value = {
-            "AAPL": {
+            POLICY_ALLOWED_SYMBOL: {
                 "source": "ALPACA_IEX",
-                "symbol": "AAPL",
+                "symbol": POLICY_ALLOWED_SYMBOL,
                 "bid": 199.90,
                 "ask": 200.10,
                 "quote_timestamp": reg_time.isoformat(),
@@ -193,7 +200,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         # Limit price $220.00 (10% deviation > 5% collar)
         res = self.agent.execute_paper_order(
             order_id=7,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=1,
             limit_price=220.0,
             now_utc=reg_time,
@@ -211,9 +218,9 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         # Quote from 45 seconds ago
         stale_time = reg_time - timedelta(seconds=45)
         self.mock_adapter.get_latest_quotes.return_value = {
-            "AAPL": {
+            POLICY_ALLOWED_SYMBOL: {
                 "source": "ALPACA_IEX",
-                "symbol": "AAPL",
+                "symbol": POLICY_ALLOWED_SYMBOL,
                 "bid": 199.90,
                 "ask": 200.10,
                 "quote_timestamp": stale_time.isoformat(),
@@ -222,7 +229,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
 
         res = self.agent.execute_paper_order(
             order_id=8,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=1,
             limit_price=200.0,
             now_utc=reg_time,
@@ -238,9 +245,9 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
 
         reg_time = datetime(2026, 10, 21, 14, 30, 0, tzinfo=timezone.utc)
         self.mock_adapter.get_latest_quotes.return_value = {
-            "AAPL": {
+            POLICY_ALLOWED_SYMBOL: {
                 "source": "ALPACA_IEX",
-                "symbol": "AAPL",
+                "symbol": POLICY_ALLOWED_SYMBOL,
                 "bid": 199.95,
                 "ask": 200.05,
                 "quote_timestamp": reg_time.isoformat(),
@@ -250,7 +257,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         # Build guard is active in AlpacaPaperAdapter
         res = self.agent.execute_paper_order(
             order_id=9,
-            symbol="AAPL",
+            symbol=POLICY_ALLOWED_SYMBOL,
             quantity=1,
             limit_price=200.0,
             now_utc=reg_time,
@@ -266,9 +273,9 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
 
         reg_time = datetime(2026, 10, 21, 14, 30, 0, tzinfo=timezone.utc)
         self.mock_adapter.get_latest_quotes.return_value = {
-            "AAPL": {
+            POLICY_ALLOWED_SYMBOL: {
                 "source": "ALPACA_IEX",
-                "symbol": "AAPL",
+                "symbol": POLICY_ALLOWED_SYMBOL,
                 "bid": 199.95,
                 "ask": 200.05,
                 "quote_timestamp": reg_time.isoformat(),
@@ -285,7 +292,7 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         with patch("alpaca_adapter.alpaca_execution_agent.NON_EXECUTING_BUILD_GUARD", False):
             res = self.agent.execute_paper_order(
                 order_id=10,
-                symbol="AAPL",
+                symbol=POLICY_ALLOWED_SYMBOL,
                 quantity=1,
                 limit_price=200.0,
                 now_utc=reg_time,
@@ -305,9 +312,9 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
 
         reg_time = datetime(2026, 10, 21, 14, 30, 0, tzinfo=timezone.utc)
         self.mock_adapter.get_latest_quotes.return_value = {
-            "AAPL": {
+            POLICY_ALLOWED_SYMBOL: {
                 "source": "ALPACA_IEX",
-                "symbol": "AAPL",
+                "symbol": POLICY_ALLOWED_SYMBOL,
                 "bid": 199.95,
                 "ask": 200.05,
                 "quote_timestamp": reg_time.isoformat(),
@@ -321,13 +328,26 @@ class TestAlpacaExecutionAgent(unittest.TestCase):
         with patch("alpaca_adapter.alpaca_execution_agent.NON_EXECUTING_BUILD_GUARD", False):
             res = self.agent.execute_paper_order(
                 order_id=11,
-                symbol="AAPL",
+                symbol=POLICY_ALLOWED_SYMBOL,
                 quantity=1,
                 limit_price=200.0,
                 now_utc=reg_time,
             )
             self.assertEqual(res["status"], "QUARANTINED")
             self.assertIn("Ambiguous submission outcome", res["reason"])
+
+    def test_13_user_policy_unknown_symbol_still_fail_closed(self):
+        """Unknown / REVIEW REQUIRED symbols must still be rejected (policy not weakened)."""
+        self.agent.emergency_stop = False
+        self.agent.execution_enabled = True
+        res = self.agent.execute_paper_order(
+            order_id=12,
+            symbol="AAPL",  # intentionally unclassified → REVIEW REQUIRED
+            quantity=1,
+            limit_price=200.0,
+        )
+        self.assertEqual(res["status"], "REJECTED")
+        self.assertIn("USER_POLICY", res["reason"])
 
 
 if __name__ == "__main__":

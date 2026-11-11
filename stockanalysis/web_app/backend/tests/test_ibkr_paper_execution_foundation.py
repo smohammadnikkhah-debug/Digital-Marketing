@@ -64,6 +64,7 @@ from app.services.order_execution_service import (
     HARD_CEILING_MAX_DAILY_NOTIONAL,
     HARD_CEILING_MAX_OPEN_ORDERS,
 )
+from tests.http_contract_helpers import detail_text, propose_order_from_response
 
 client = TestClient(app)
 
@@ -72,6 +73,7 @@ INGEST_AUTH = {"X-IBKR-Ingest-Key": "test_gateway_ibkr_ingest_key_2026"}
 EXEC_AUTH = {"X-IBKR-Execution-Key": "test_execution_key_2026"}
 
 
+# D2.7B-1: default holdings use PYPL (USER_POLICY ALLOWED). Prior AAPL fixtures failed closed under POLICY_UNKNOWN_CLASSIFICATION.
 def seed_mock_paper_snapshot(
     db,
     account_id="DU1234567",
@@ -86,7 +88,7 @@ def seed_mock_paper_snapshot(
     if positions is None:
         positions = [
             {
-                "symbol": "AAPL",
+                "symbol": "PYPL",
                 "sec_type": "STK",
                 "position": 50.0,
                 "market_price": 200.0,
@@ -205,7 +207,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_01_propose_order_creates_draft_and_evaluates_risk(self):
         """Proposing an order creates DRAFT and transitions to AWAITING_APPROVAL if risk passes."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -217,7 +219,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         data = resp.json()["order"]
         self.assertEqual(data["status"], "AWAITING_APPROVAL")
-        self.assertEqual(data["symbol"], "AAPL")
+        self.assertEqual(data["symbol"], "PYPL")
         self.assertEqual(data["action"], "BUY")
         self.assertTrue(data["risk_check"]["passed"])
         self.assertGreater(len(data["audit_trail"]), 1)
@@ -226,7 +228,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         """Submitting duplicate proposal with same client_idempotency_key returns existing order."""
         key = "idemp_test_unique_key_123"
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -248,21 +250,22 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         """Risk engine strictly rejects proposals when live account is active."""
         seed_mock_paper_snapshot(self.db, account_id="U1234567")
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
             "limit_price": 200.0,
         }
         resp = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload)
-        self.assertIn(resp.status_code, [200, 400])
-        if resp.status_code == 200:
-            order = resp.json()["order"]
+        self.assertIn(resp.status_code, [200, 400, 422])
+        code, order, _ = propose_order_from_response(resp)
+        if order is not None:
             self.assertEqual(order["status"], "REJECTED")
             self.assertFalse(order["risk_check"]["passed"])
             self.assertTrue(any("Live" in f or "validated" in f or "account" in f.lower() for f in order["risk_check"]["failure_reasons"]))
         else:
-            self.assertTrue("account" in resp.json()["detail"].lower() or "live" in resp.json()["detail"].lower())
+            text = detail_text(resp)
+            self.assertTrue("account" in text or "live" in text)
 
     def test_04_risk_rejects_non_us_or_invalid_symbols(self):
         """Unsupported symbols (crypto, options, non-alphabetic) fail risk evaluation."""
@@ -274,15 +277,17 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
             "limit_price": 200.0,
         }
         resp = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload)
-        self.assertEqual(resp.status_code, 200)
-        order = resp.json()["order"]
+        # May be 200 REJECTED and/or 422 when USER_POLICY also fail-closes unknowns.
+        self.assertIn(resp.status_code, (200, 422))
+        _, order, _ = propose_order_from_response(resp)
+        self.assertIsNotNone(order)
         self.assertEqual(order["status"], "REJECTED")
         self.assertIn("Unsupported instrument type or invalid symbol.", order["risk_check"]["failure_reasons"])
 
     def test_05_risk_rejects_market_orders(self):
         """Non-LIMIT orders are prohibited."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "MARKET",
             "quantity": 2.0,
@@ -297,22 +302,45 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_06_risk_rejects_short_selling(self):
         """SELL order for unheld stock fails long-only verification."""
         payload = {
-            "symbol": "TSLA",  # Not in held positions
+            "symbol": "TSLA",  # Not in held positions; also USER_POLICY unknown → may 422
             "action": "SELL",
             "order_type": "LIMIT",
             "quantity": 2.0,
             "limit_price": 200.0,
         }
         resp = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload)
-        self.assertEqual(resp.status_code, 200)
-        order = resp.json()["order"]
+        self.assertIn(resp.status_code, (200, 422))
+        _, order, _ = propose_order_from_response(resp)
+        self.assertIsNotNone(order)
         self.assertEqual(order["status"], "REJECTED")
         self.assertIn("Short selling is forbidden: No verified long holdings.", order["risk_check"]["failure_reasons"])
+
+    def test_06b_aapl_unknown_classification_structured_422(self):
+        """AAPL without industry evidence remains USER_POLICY fail-closed (structured 422)."""
+        resp = client.post(
+            "/api/portfolio/ibkr/orders/propose",
+            headers=ADMIN_AUTH,
+            json={
+                "symbol": "AAPL",
+                "action": "BUY",
+                "quantity": 1.0,
+                "limit_price": 200.0,
+                "client_idempotency_key": "foundation_aapl_policy_422",
+            },
+        )
+        self.assertEqual(resp.status_code, 422)
+        detail = resp.json()["detail"]
+        self.assertIsInstance(detail, dict)
+        self.assertEqual(detail["error_code"], "USER_POLICY_REJECTED")
+        self.assertIn("POLICY_UNKNOWN_CLASSIFICATION", detail.get("reason_codes") or [])
+        self.assertFalse(detail.get("broker_submission_attempted"))
+        self.assertEqual(detail["order"]["status"], "REJECTED")
+        self.assertEqual(detail["order"]["symbol"], "AAPL")
 
     def test_07_risk_rejects_sell_quantity_exceeding_holdings(self):
         """SELL order exceeding verified holdings is rejected."""
         payload = {
-            "symbol": "AAPL",  # 50 shares held in snapshot
+            "symbol": "PYPL",  # 50 shares held in snapshot
             "action": "SELL",
             "order_type": "LIMIT",
             "quantity": 100.0,  # Exceeds 50
@@ -327,7 +355,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_08_risk_allows_valid_sell_within_holdings(self):
         """SELL order within verified holdings and under notional ceiling passes risk check."""
         payload = {
-            "symbol": "AAPL",  # 50 held
+            "symbol": "PYPL",  # 50 held
             "action": "SELL",
             "order_type": "LIMIT",
             "quantity": 2.0,  # <= 50 held, notional = $404.00 <= $500.00 ceiling
@@ -343,7 +371,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         """BUY order where notional exceeds cash balance is rejected."""
         seed_mock_paper_snapshot(self.db, cash=200.0)  # Only $200 cash
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -358,7 +386,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_10_risk_rejects_buy_exceeding_notional_ceiling(self):
         """BUY order exceeding $500 default notional ceiling is rejected."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 3.0,
@@ -381,7 +409,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         ibkr_service._in_memory_cache = data
 
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -403,7 +431,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         ibkr_service._in_memory_cache = data
 
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -417,9 +445,9 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
 
     def test_13_risk_rejects_price_collar_deviation(self):
         """Limit price deviating more than 3% from market price is rejected."""
-        # Market price for AAPL is $200. +3% collar is $206.00.
+        # Market price for PYPL holding is $200. +3% collar is $206.00.
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -438,7 +466,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_14_admin_approval_sets_15_minute_expiration(self):
         """Admin approval transitions AWAITING_APPROVAL -> APPROVED and sets 15-minute expiration."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -460,7 +488,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         order_execution_service.update_execution_settings(self.db, {"emergency_stop": True}, actor="TEST")
 
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -493,7 +521,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_17_approval_expiration_sweeps_to_expired(self):
         """Expired approvals automatically transition to EXPIRED on read."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -517,7 +545,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_18_atomic_order_claiming_prevents_double_claims(self):
         """Atomic claim transitions APPROVED -> CLAIMED; duplicate claim fails with 409 Conflict."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -548,7 +576,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_19_cannot_claim_expired_order(self):
         """Claiming an order whose approval window has elapsed is rejected with 409."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -574,7 +602,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_20_agent_polling_returns_only_active_approved_orders(self):
         """Agent poll returns only valid APPROVED orders."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -592,7 +620,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_21_agent_status_reporting_transitions(self):
         """Execution agent reports transition CLAIMED -> SUBMITTING -> SUBMITTED."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -624,7 +652,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_22_unknown_outcome_flags_reconciliation_and_blocks_resubmission(self):
         """UNKNOWN outcome sets requires_manual_reconciliation=True and can_auto_resubmit=False."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -654,7 +682,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_23_admin_rejection_and_cancellation(self):
         """Admin can reject in AWAITING_APPROVAL and cancel before execution."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -694,7 +722,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_25_auth_isolation_execution_key_cannot_access_admin(self):
         """Execution key cannot propose orders or approve orders (returns 401)."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -711,7 +739,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_27_immutable_audit_trail_recorded_on_every_step(self):
         """Audit trail contains complete chronological record of transitions."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 2.0,
@@ -804,7 +832,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
     def test_31_daily_order_count_limit_enforced_for_us_trading_day(self):
         """Max 5 orders per US trading day; 6th proposal is rejected."""
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "order_type": "LIMIT",
             "quantity": 1.0,
@@ -828,27 +856,31 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
 
     def test_32_anti_bypass_rejected_and_cancelled_orders_consume_daily_quota(self):
         """Rejected and cancelled orders cannot be used to bypass daily order count limits."""
-        # 1. Propose invalid symbol -> rejected
+        # 1. Propose invalid symbol -> rejected (HTTP 200 or structured 422)
         r1 = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
             json={"symbol": "CRYPTO!", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         )
-        self.assertEqual(r1.json()["order"]["status"], "REJECTED")
+        _, o1, _ = propose_order_from_response(r1)
+        self.assertIsNotNone(o1)
+        self.assertEqual(o1["status"], "REJECTED")
 
-        # 2. Propose short sale -> rejected
+        # 2. Propose short sale -> rejected (NVDA may also be USER_POLICY unknown → 422)
         r2 = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
             json={"symbol": "NVDA", "action": "SELL", "quantity": 1.0, "limit_price": 100.0}
         )
-        self.assertEqual(r2.json()["order"]["status"], "REJECTED")
+        _, o2, _ = propose_order_from_response(r2)
+        self.assertIsNotNone(o2)
+        self.assertEqual(o2["status"], "REJECTED")
 
         # 3. Propose valid order -> cancelled
         r3 = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
-            json={"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+            json={"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         )
         client.post(f"/api/portfolio/ibkr/orders/{r3.json()['order']['order_id']}/cancel", headers=ADMIN_AUTH, json={"reason": "cancel"})
 
@@ -857,7 +889,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
             rx = client.post(
                 "/api/portfolio/ibkr/orders/propose",
                 headers=ADMIN_AUTH,
-                json={"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+                json={"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
             )
             client.post(f"/api/portfolio/ibkr/orders/{rx.json()['order']['order_id']}/cancel", headers=ADMIN_AUTH, json={"reason": "cancel"})
 
@@ -865,7 +897,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         r6 = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
-            json={"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+            json={"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         )
         self.assertEqual(r6.json()["order"]["status"], "REJECTED")
         self.assertTrue(any("Daily order limit reached" in f for f in r6.json()["order"]["risk_check"]["failure_reasons"]))
@@ -884,7 +916,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
             p = client.post(
                 "/api/portfolio/ibkr/orders/propose",
                 headers=ADMIN_AUTH,
-                json={"symbol": "AAPL", "action": "BUY", "quantity": 2.5, "limit_price": 200.0}  # $500
+                json={"symbol": "PYPL", "action": "BUY", "quantity": 2.5, "limit_price": 200.0}  # $500
             )
             self.assertEqual(p.json()["order"]["status"], "AWAITING_APPROVAL")
             client.post(f"/api/portfolio/ibkr/orders/{p.json()['order']['order_id']}/cancel", headers=ADMIN_AUTH, json={"reason": "cancel"})
@@ -893,7 +925,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         p6 = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
-            json={"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}  # $200 -> $2,700 total
+            json={"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}  # $200 -> $2,700 total
         )
         self.assertEqual(p6.json()["order"]["status"], "REJECTED")
         self.assertTrue(any("Daily aggregate notional limit exceeded" in f for f in p6.json()["order"]["risk_check"]["failure_reasons"]))
@@ -904,7 +936,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         p1 = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
-            json={"symbol": "AAPL", "action": "BUY", "quantity": 2.0, "limit_price": 200.0}
+            json={"symbol": "PYPL", "action": "BUY", "quantity": 2.0, "limit_price": 200.0}
         )
         order1 = p1.json()["order"]
         self.assertEqual(order1["status"], "AWAITING_APPROVAL")
@@ -913,7 +945,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         p2 = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
-            json={"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+            json={"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         )
         order2 = p2.json()["order"]
         self.assertEqual(order2["status"], "REJECTED")
@@ -926,7 +958,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         p3 = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
-            json={"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+            json={"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         )
         self.assertEqual(p3.json()["order"]["status"], "AWAITING_APPROVAL")
 
@@ -936,7 +968,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         p = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
-            json={"symbol": "AAPL", "action": "BUY", "quantity": 2.25, "limit_price": 200.0}  # $450
+            json={"symbol": "PYPL", "action": "BUY", "quantity": 2.25, "limit_price": 200.0}  # $450
         )
         order_id = p.json()["order"]["order_id"]
         self.assertEqual(p.json()["order"]["status"], "AWAITING_APPROVAL")
@@ -959,7 +991,7 @@ class TestIBKRPaperExecutionFoundation(unittest.TestCase):
         p = client.post(
             "/api/portfolio/ibkr/orders/propose",
             headers=ADMIN_AUTH,
-            json={"symbol": "AAPL", "action": "BUY", "quantity": 3.0, "limit_price": 200.0}  # $600
+            json={"symbol": "PYPL", "action": "BUY", "quantity": 3.0, "limit_price": 200.0}  # $600
         )
         order = p.json()["order"]
         order_id = order["order_id"]

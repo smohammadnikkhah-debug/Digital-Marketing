@@ -150,7 +150,17 @@ router.all('/*', (req, res) => {
         });
       }
 
-      if (expectedAdminKey) validatedAdminInternalKey = expectedAdminKey;
+      if (!expectedAdminKey) {
+        // Avoid forwarding an admin session without an injectible internal key
+        // (FastAPI would otherwise return an opaque 500 about missing admin key).
+        return res.status(503).json({
+          status: 'CONFIGURATION_ERROR',
+          error_code: 'STOCKANALYSIS_ADMIN_KEY_MISSING',
+          message: 'STOCKANALYSIS_ADMIN_KEY is not configured; StockAnalysis admin API cannot be authorized safely.',
+          pipeline: 'D2.1_IBKR_LEGACY_PROPOSE'
+        });
+      }
+      validatedAdminInternalKey = expectedAdminKey;
 
     } else if (isIBKRSyncProtected) {
       // Production fail-closed guard: missing or known development credentials forbidden

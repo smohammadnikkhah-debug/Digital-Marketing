@@ -23,6 +23,7 @@ from app.routers import (
     valuation,
     scanner,
     ibkr,
+    alpaca_paper,
 )
 
 # Initialize database schema (local development only; production schema is migration-managed)
@@ -53,6 +54,7 @@ app.include_router(valuation.router)
 app.include_router(watchlist.router)
 app.include_router(portfolio.router)
 app.include_router(ibkr.router)
+app.include_router(alpaca_paper.router)
 app.include_router(backtesting.router)
 app.include_router(risk_analytics.router)
 app.include_router(settings.router)

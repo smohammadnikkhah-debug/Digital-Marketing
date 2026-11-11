@@ -54,6 +54,7 @@ from app.services.order_execution_service import (
     ORDERS_SETTING_KEY,
 )
 from app.main import app
+from tests.http_contract_helpers import detail_text
 
 # Import execution agent module
 AGENT_SCRIPT = Path(__file__).resolve().parent.parent.parent.parent / "ibkr_adapter" / "ibkr_execution_agent.py"
@@ -61,6 +62,9 @@ import importlib.util
 spec = importlib.util.spec_from_file_location("ibkr_execution_agent", str(AGENT_SCRIPT))
 agent_module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(agent_module)
+
+# D2.7B-1: lifecycle fixtures use PYPL (USER_POLICY ALLOWED). AAPL remains fail-closed when unknown.
+LIFECYCLE_SYMBOL = "PYPL"
 
 client = TestClient(app)
 ADMIN_AUTH = {"X-Admin-Key": "test_admin_key_2026"}
@@ -80,7 +84,7 @@ def seed_test_paper_account(db, account_id=TEST_BOUND_ACCOUNT, cash_balance=1000
         buying_power=cash_balance * 2.0,
         positions=[
             IBKRPositionSchema(
-                symbol="AAPL",
+                symbol="PYPL",
                 position=100.0,
                 market_price=200.0,
                 market_value=20000.0,
@@ -148,7 +152,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
         # 1. Proposal with live account in proposal payload
         live_account = "U1234567"
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "quantity": 1.0,
             "limit_price": 200.0,
@@ -164,7 +168,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
         # 2. Service-level proposal rejection
         with self.assertRaises(ValueError) as ctx:
             prop = PaperOrderProposal(
-                symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0, account_id=live_account
+                symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0, account_id=live_account
             )
         self.assertIn("LIVE account", str(ctx.exception))
 
@@ -174,7 +178,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
 
         # 4. Claiming with live account
         # Create a valid approved order first
-        valid_prop = PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0)
+        valid_prop = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0)
         order = order_execution_service.propose_order(self.db, valid_prop)
         order_id = order["order_id"]
         order_execution_service.approve_order(self.db, order_id)
@@ -182,7 +186,29 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
         claim_payload = {"agent_id": "test_agent_1", "account_id": live_account}
         claim_resp = client.post(f"/api/portfolio/ibkr/execution/orders/{order_id}/claim", headers=EXEC_AUTH, json=claim_payload)
         self.assertEqual(claim_resp.status_code, 400)
-        self.assertIn("live account", claim_resp.json()["detail"].lower())
+        self.assertIn("live account", detail_text(claim_resp))
+
+    def test_01b_aapl_unknown_classification_fail_closed(self):
+        """AAPL without industry evidence remains USER_POLICY fail-closed (structured 422)."""
+        resp = client.post(
+            "/api/portfolio/ibkr/orders/propose",
+            headers=ADMIN_AUTH,
+            json={
+                "symbol": "AAPL",
+                "action": "BUY",
+                "quantity": 1.0,
+                "limit_price": 200.0,
+                "client_idempotency_key": "harden_aapl_policy_422",
+            },
+        )
+        self.assertEqual(resp.status_code, 422)
+        detail = resp.json()["detail"]
+        self.assertIsInstance(detail, dict)
+        self.assertEqual(detail["error_code"], "USER_POLICY_REJECTED")
+        self.assertIn("POLICY_UNKNOWN_CLASSIFICATION", detail.get("reason_codes") or [])
+        self.assertFalse(detail.get("broker_submission_attempted"))
+        self.assertEqual(detail["order"]["status"], "REJECTED")
+        self.assertEqual(detail["order"]["symbol"], "AAPL")
 
     # =========================================================================
     # Acceptance Criterion 2: Malformed Paper-Account Identifiers Rejected
@@ -193,7 +219,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
         for mal in malformed_accounts:
             # Pydantic validator check
             try:
-                PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0, account_id=mal)
+                PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0, account_id=mal)
                 self.fail(f"PaperOrderProposal should have rejected malformed account '{mal}'")
             except (ValueError, Exception):
                 pass
@@ -207,7 +233,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
                     order_id=f"ORD-TEST-{mal[:4]}",
                     client_order_id=f"KEY-TEST-{mal[:4]}",
                     account_id=mal,
-                    symbol="AAPL",
+                    symbol="PYPL",
                     action="BUY",
                     quantity=1.0,
                     limit_price=100.0,
@@ -223,7 +249,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
 
         # 1. Proposal with mismatched account
         payload = {
-            "symbol": "AAPL",
+            "symbol": "PYPL",
             "action": "BUY",
             "quantity": 1.0,
             "limit_price": 200.0,
@@ -231,10 +257,10 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
         }
         resp = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=payload)
         self.assertEqual(resp.status_code, 400)
-        self.assertIn("does not match explicitly bound", resp.json()["detail"])
+        self.assertIn("does not match explicitly bound", detail_text(resp))
 
         # 2. Claiming with mismatched account
-        valid_prop = PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0)
+        valid_prop = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0)
         order = order_execution_service.propose_order(self.db, valid_prop)
         order_id = order["order_id"]
         order_execution_service.approve_order(self.db, order_id)
@@ -242,24 +268,24 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
         mismatched_claim = {"agent_id": "test_agent_1", "account_id": different_paper_account}
         claim_resp = client.post(f"/api/portfolio/ibkr/execution/orders/{order_id}/claim", headers=EXEC_AUTH, json=mismatched_claim)
         self.assertEqual(claim_resp.status_code, 400)
-        self.assertIn("does not match order account", claim_resp.json()["detail"])
+        self.assertIn("does not match order account", detail_text(claim_resp))
 
         # 3. Proposal when NO account is bound in system settings
         self.db.query(SystemSetting).filter(SystemSetting.key == ibkr_service.BOUND_ACCOUNT_KEY).delete()
         self.db.commit()
         ibkr_service.clear_cache_for_testing(self.db)
 
-        unbound_payload = {"symbol": "AAPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
+        unbound_payload = {"symbol": "PYPL", "action": "BUY", "quantity": 1.0, "limit_price": 200.0}
         resp_unbound = client.post("/api/portfolio/ibkr/orders/propose", headers=ADMIN_AUTH, json=unbound_payload)
         self.assertEqual(resp_unbound.status_code, 400)
-        self.assertIn("no valid ibkr paper account is explicitly bound", resp_unbound.json()["detail"].lower())
+        self.assertIn("no valid ibkr paper account is explicitly bound", detail_text(resp_unbound))
 
     # =========================================================================
     # Acceptance Criterion 4: Concurrent Order Claiming Across Separate Connections
     # =========================================================================
     def test_04_concurrent_order_claiming_permits_exactly_one_winner(self):
         """Simultaneous claims across distinct threads/sessions permit exactly 1 winner and reject collisions."""
-        valid_prop = PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0)
+        valid_prop = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0)
         order = order_execution_service.propose_order(self.db, valid_prop)
         order_id = order["order_id"]
         order_execution_service.approve_order(self.db, order_id)
@@ -314,7 +340,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
         """Proposing with identical client_idempotency_key returns existing order without duplicate insertion."""
         idem_key = "test_idem_key_unique_001"
         prop = PaperOrderProposal(
-            symbol="AAPL",
+            symbol="PYPL",
             action="BUY",
             quantity=2.0,
             limit_price=200.0,
@@ -336,7 +362,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
     # =========================================================================
     def test_06_process_restart_preserves_order_state_and_heartbeat(self):
         """Process restart/cache wipe restores order state and durable agent heartbeat from database."""
-        valid_prop = PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0)
+        valid_prop = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0)
         order = order_execution_service.propose_order(self.db, valid_prop)
         order_id = order["order_id"]
         order_execution_service.approve_order(self.db, order_id)
@@ -380,7 +406,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
     # =========================================================================
     def test_07_unknown_submission_outcome_quarantines_order(self):
         """UNKNOWN outcome sets requires_manual_reconciliation=True, blocks auto-resubmit and polling."""
-        valid_prop = PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0)
+        valid_prop = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0)
         order = order_execution_service.propose_order(self.db, valid_prop)
         order_id = order["order_id"]
         order_execution_service.approve_order(self.db, order_id)
@@ -485,7 +511,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
     # =========================================================================
     def test_10_paper_order_events_immutable_and_reconciliation_appends(self):
         """Audit trail is strictly append-only; administrative reconciliation appends new event."""
-        valid_prop = PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0)
+        valid_prop = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0)
         order = order_execution_service.propose_order(self.db, valid_prop)
         order_id = order["order_id"]
         order_execution_service.approve_order(self.db, order_id)
@@ -519,7 +545,7 @@ class TestStageD23A1DatabaseSafetyHardening(unittest.TestCase):
     # =========================================================================
     def test_11_emergency_stop_prohibits_claiming(self):
         """Active Emergency Stop immediately blocks order claiming and polling."""
-        valid_prop = PaperOrderProposal(symbol="AAPL", action="BUY", quantity=1.0, limit_price=200.0)
+        valid_prop = PaperOrderProposal(symbol="PYPL", action="BUY", quantity=1.0, limit_price=200.0)
         order = order_execution_service.propose_order(self.db, valid_prop)
         order_id = order["order_id"]
         order_execution_service.approve_order(self.db, order_id)

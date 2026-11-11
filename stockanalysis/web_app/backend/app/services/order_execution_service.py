@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 from sqlalchemy import text, func, and_, or_
+from sqlalchemy.exc import IntegrityError
 
 from app.config import (
     DATA_CACHE_DIR,
@@ -86,6 +87,8 @@ OPEN_ORDER_STATUSES = {
     "SUBMITTED",
     "PARTIALLY_FILLED",
     "UNKNOWN",
+    "SUBMISSION_UNKNOWN",
+    "RECONCILIATION_REQUIRED",
 }
 
 TERMINAL_ORDER_STATUSES = {
@@ -93,6 +96,13 @@ TERMINAL_ORDER_STATUSES = {
     "CANCELLED",
     "REJECTED",
     "EXPIRED",
+}
+
+# D2.7B-2 quarantine statuses (block new pilot submissions / require manual review)
+QUARANTINE_ORDER_STATUSES = {
+    "UNKNOWN",
+    "SUBMISSION_UNKNOWN",
+    "RECONCILIATION_REQUIRED",
 }
 
 
@@ -167,6 +177,13 @@ class PaperOrderProposal(BaseModel):
     client_idempotency_key: Optional[str] = Field(default=None, description="Client idempotency key")
     notes: Optional[str] = Field(default="", description="Operator notes or signal reference")
     market_quote: Optional[Dict[str, Any]] = Field(default=None, description="Executable quote for validation")
+    # D2.7B-1: required for Alpaca pilot risk path (fail-closed when absent)
+    market_as_of_date: Optional[str] = Field(
+        default=None, description="Signal session date (YYYY-MM-DD) for Alpaca pilot validation"
+    )
+    data_freshness: Optional[str] = Field(
+        default=None, description="Signal data freshness label (expect FRESH for Alpaca pilot)"
+    )
 
     @field_validator("broker")
     @classmethod
@@ -197,6 +214,12 @@ class OrderExecutionService:
         self._agent_heartbeats: Dict[str, Dict[str, Any]] = {}
         self._settings_cache: Optional[Dict[str, Any]] = None
         self._orders_cache: Dict[str, Any] = {}
+        # Test/injection hook for Alpaca risk snapshots — never fabricates live balances.
+        self._alpaca_snapshot_provider: Optional[Any] = None
+
+    def set_alpaca_snapshot_provider(self, provider: Optional[Any]) -> None:
+        """Inject a callable returning a broker-sourced Alpaca snapshot (tests only)."""
+        self._alpaca_snapshot_provider = provider
 
     def get_bound_paper_account_id(self, db: Optional[Session] = None, broker: str = "ibkr") -> Optional[str]:
         """Returns authoritative bound paper account ID for the specified broker."""
@@ -534,7 +557,11 @@ class OrderExecutionService:
         settings: Dict[str, Any],
         now_utc: Optional[datetime] = None,
     ) -> Dict[str, Any]:
-        """Performs 13 automated risk invariant checks on proposed order."""
+        """Performs automated risk invariant checks on a proposed order.
+
+        Alpaca path (D2.7B-1) requires a broker-sourced paper snapshot. Missing,
+        stale, or fabricated account data fails closed (NO-GO).
+        """
         if now_utc is None:
             now_utc = datetime.now(timezone.utc)
         elif now_utc.tzinfo is None:
@@ -542,6 +569,7 @@ class OrderExecutionService:
 
         checks = []
         failed_reasons = []
+        alpaca_snapshot_meta: Optional[Dict[str, Any]] = None
 
         # 1. Master Emergency Stop
         emergency_stop = settings.get("emergency_stop", True)
@@ -569,20 +597,64 @@ class OrderExecutionService:
                 not (account_id.startswith("U") and not (account_id.startswith("DU") or account_id.startswith("DF")))
             )
         elif target_broker == "alpaca":
-            account_id = (proposal.account_id or bound_account or "").strip().upper()
+            from app.services.alpaca_risk_snapshot import fetch_alpaca_risk_snapshot
+
+            if self._alpaca_snapshot_provider is not None:
+                paper_status = self._alpaca_snapshot_provider(
+                    db=db, proposal=proposal, now_utc=now_utc
+                )
+            else:
+                paper_status = fetch_alpaca_risk_snapshot(now_utc=now_utc)
+            alpaca_snapshot_meta = paper_status
+
+            account_id = str(
+                paper_status.get("account_id")
+                or proposal.account_id
+                or bound_account
+                or ""
+            ).strip().upper()
+            # Prefer authenticated snapshot account when bound is missing but snapshot ok
+            if not bound_account and account_id and paper_status.get("ok"):
+                bound_account = account_id
+
+            snap_ok = bool(paper_status.get("ok"))
+            env_ok = str(paper_status.get("env") or "").lower() == "paper"
+            endpoint_ok = "LIVE_ENDPOINT_FORBIDDEN" not in (paper_status.get("reason_codes") or [])
             ch_paper = (
-                bool(bound_account) and
-                bool(ALPACA_PAPER_ACCOUNT_REGEX.match(account_id)) and
-                account_id == bound_account and
-                not (account_id.startswith("U") and not (account_id.startswith("DU") or account_id.startswith("DF")))
+                snap_ok
+                and env_ok
+                and endpoint_ok
+                and bool(bound_account)
+                and bool(ALPACA_PAPER_ACCOUNT_REGEX.match(account_id))
+                and account_id == bound_account
+                and not (account_id.startswith("U") and not (account_id.startswith("DU") or account_id.startswith("DF")))
             )
-            # Positions for holdings check come from proposal context / empty default
-            # (Alpaca live position fetch is outside this risk snapshot path).
-            paper_status = {"account_id": account_id, "positions": []}
+            if not snap_ok:
+                for code in paper_status.get("reason_codes") or ["ALPACA_SNAPSHOT_INVALID"]:
+                    failed_reasons.append(f"Alpaca account snapshot NO-GO: {code}")
+                checks.append({
+                    "name": "alpaca_account_snapshot",
+                    "passed": False,
+                    "detail": f"Broker snapshot failed: {', '.join(paper_status.get('reason_codes') or ['UNKNOWN'])}",
+                    "reason_codes": paper_status.get("reason_codes"),
+                })
+            else:
+                checks.append({
+                    "name": "alpaca_account_snapshot",
+                    "passed": True,
+                    "detail": (
+                        f"Broker-sourced paper snapshot OK "
+                        f"(cash=${paper_status.get('cash')}, "
+                        f"positions={paper_status.get('positions_count')}, "
+                        f"open_orders={paper_status.get('open_orders_count')}, "
+                        f"age={paper_status.get('snapshot_age_seconds')}s)"
+                    ),
+                    "reason_codes": [],
+                })
         else:
             ch_paper = False
             account_id = ""
-            paper_status = {"account_id": "", "positions": []}
+            paper_status = {"account_id": "", "positions": [], "open_orders": []}
 
         checks.append({
             "name": "paper_account_only",
@@ -636,6 +708,33 @@ class OrderExecutionService:
             })
             failed_reasons.append("USER_POLICY eligibility check failed closed.")
 
+        # 3c. Alpaca pilot signal session validity (D2.6 / D2.7B-1)
+        if target_broker == "alpaca":
+            from app.services.paper_pilot_safety import validate_signal_for_pilot
+
+            signal_candidate = {
+                "market_as_of_date": getattr(proposal, "market_as_of_date", None),
+                "data_freshness": getattr(proposal, "data_freshness", None),
+                "ticker": sym,
+            }
+            signal_v = validate_signal_for_pilot(signal_candidate, now_utc=now_utc)
+            ch_signal = bool(signal_v.get("ok"))
+            checks.append({
+                "name": "signal_session_validity",
+                "passed": ch_signal,
+                "detail": (
+                    f"Signal session valid ({signal_v.get('signal_date')})"
+                    if ch_signal
+                    else f"Signal invalid: {', '.join(signal_v.get('reason_codes') or [])}"
+                ),
+                "reason_codes": signal_v.get("reason_codes"),
+            })
+            if not ch_signal:
+                failed_reasons.append(
+                    "Alpaca pilot requires a current-session FRESH signal "
+                    f"({', '.join(signal_v.get('reason_codes') or ['SIGNAL_VALIDITY_UNVERIFIED'])})."
+                )
+
         # 4. Limit Orders Only
         ch_type = proposal.order_type.upper() == "LIMIT"
         checks.append({
@@ -656,13 +755,29 @@ class OrderExecutionService:
         if not ch_action:
             failed_reasons.append("Invalid action; only BUY and SELL are permitted")
 
-        # 6. Holdings Check (No Naked Shorting)
-        positions = paper_status.get("positions", [])
-        current_holding = 0.0
-        for p in positions:
-            if p.get("symbol", "").upper() == sym:
-                current_holding = float(p.get("position", 0.0))
-                break
+        # 6. Holdings Check (No Naked Shorting) + no duplicate long for BUY
+        positions = paper_status.get("positions")
+        if positions is None:
+            positions = []
+            if target_broker == "alpaca":
+                # Already recorded via snapshot NO-GO; keep holdings check failed closed
+                checks.append({
+                    "name": "holdings_available",
+                    "passed": False,
+                    "detail": "Positions unavailable from broker snapshot (fail-closed)",
+                })
+                failed_reasons.append("Broker positions unavailable; cannot verify holdings.")
+                current_holding = 0.0
+            else:
+                current_holding = 0.0
+        else:
+            current_holding = 0.0
+            for p in positions:
+                if str(p.get("symbol") or "").upper() == sym:
+                    current_holding = float(
+                        p.get("position") or p.get("quantity") or p.get("qty") or 0.0
+                    )
+                    break
 
         if proposal.action.upper() == "SELL":
             ch_holding = current_holding >= proposal.quantity
@@ -678,11 +793,92 @@ class OrderExecutionService:
                 else:
                     failed_reasons.append("Sell quantity exceeds verified portfolio holdings.")
         else:
+            # BUY: Alpaca pilot forbids adding to an existing long in the candidate.
+            # IBKR path unchanged (historically allowed sizing against holdings snapshot).
+            if target_broker == "alpaca":
+                ch_flat = current_holding <= 0
+                checks.append({
+                    "name": "no_existing_position",
+                    "passed": ch_flat,
+                    "detail": (
+                        f"No existing long in {sym}"
+                        if ch_flat
+                        else f"Existing long position in {sym}: {current_holding:.1f} shares"
+                    ),
+                })
+                if not ch_flat:
+                    failed_reasons.append(
+                        f"Existing position blocks pilot BUY for {sym} ({current_holding:.1f} shares held)."
+                    )
             checks.append({
                 "name": "holdings_available",
                 "passed": True,
                 "detail": f"BUY order: current holding is {current_holding:.1f} shares"
             })
+
+        # 6b. Broker open-order conflicts (Alpaca + general when open_orders present)
+        broker_open_orders = paper_status.get("open_orders")
+        if broker_open_orders is None and target_broker == "alpaca":
+            checks.append({
+                "name": "no_conflicting_open_orders",
+                "passed": False,
+                "detail": "Broker open orders unavailable (fail-closed)",
+            })
+            failed_reasons.append("Broker open orders unavailable; cannot verify conflicts.")
+        else:
+            broker_open_orders = broker_open_orders or []
+            symbol_open = [
+                o for o in broker_open_orders
+                if str(o.get("symbol") or "").upper() == sym
+            ]
+            ch_broker_open = len(symbol_open) == 0
+            if target_broker == "alpaca":
+                # Pilot: also reject any broker open order when max_open_orders == 1
+                max_open_for_broker = int(settings.get("max_open_orders", DEFAULT_MAX_OPEN_ORDERS))
+                if max_open_for_broker <= 1 and len(broker_open_orders) > 0:
+                    ch_broker_open = False
+            checks.append({
+                "name": "no_conflicting_open_orders",
+                "passed": ch_broker_open,
+                "detail": (
+                    f"No conflicting broker open orders for {sym}"
+                    if ch_broker_open
+                    else (
+                        f"Conflicting broker open orders: symbol={len(symbol_open)}, "
+                        f"total_open={len(broker_open_orders)}"
+                    )
+                ),
+            })
+            if not ch_broker_open:
+                failed_reasons.append(
+                    f"Conflicting open broker orders block new pilot order for {sym}."
+                )
+
+        # 6c. Duplicate pilot order in local DB (Alpaca pilot only)
+        if target_broker == "alpaca":
+            db_dup = (
+                db.query(PaperOrder)
+                .filter(
+                    PaperOrder.symbol == sym,
+                    PaperOrder.broker == target_broker,
+                    PaperOrder.status.in_(list(OPEN_ORDER_STATUSES)),
+                )
+                .count()
+            )
+            ch_dup = db_dup == 0
+            checks.append({
+                "name": "no_duplicate_pilot_order",
+                "passed": ch_dup,
+                "detail": (
+                    f"No open local pilot order for {sym}/{target_broker}"
+                    if ch_dup
+                    else f"Duplicate open pilot order(s) for {sym}/{target_broker}: {db_dup}"
+                ),
+            })
+            if not ch_dup:
+                failed_reasons.append(
+                    f"Duplicate pilot order blocked: {db_dup} open local order(s) for {sym}."
+                )
 
         # 7. Single Order Notional Limit
         estimated_notional = round(proposal.quantity * proposal.limit_price, 2)
@@ -748,35 +944,75 @@ class OrderExecutionService:
                 f"({current_open_orders} open orders active)"
             )
 
-        # 11. USD Cash Solvency (for BUY)
+        # 11. USD Cash Solvency (for BUY) — never invent cash when unavailable
         summary = paper_status.get("summary", {}) if isinstance(paper_status.get("summary"), dict) else {}
-        available_cash = float(summary.get("total_cash_value", paper_status.get("total_cash_value", 0.0)))
+        cash_raw = summary.get("total_cash_value", paper_status.get("total_cash_value"))
+        if cash_raw is None and target_broker == "alpaca":
+            available_cash = None
+        else:
+            try:
+                available_cash = float(cash_raw if cash_raw is not None else 0.0)
+            except (TypeError, ValueError):
+                available_cash = None
+
         if proposal.action.upper() == "BUY":
-            ch_cash = available_cash >= estimated_notional
-            checks.append({
-                "name": "cash_solvency",
-                "passed": ch_cash,
-                "detail": f"Available cash ${available_cash:.2f} >= required notional ${estimated_notional:.2f}" if ch_cash
-                else f"Insufficient USD cash: available ${available_cash:.2f} < required ${estimated_notional:.2f}"
-            })
-            if not ch_cash:
-                failed_reasons.append("Insufficient cash in paper account to cover notional.")
+            if available_cash is None:
+                checks.append({
+                    "name": "cash_solvency",
+                    "passed": False,
+                    "detail": "Available cash unavailable from broker snapshot (fail-closed)",
+                })
+                failed_reasons.append("Insufficient cash verification failed: broker cash unavailable.")
+            else:
+                # Prefer cash-only buying power when present (never leveraged BP)
+                bp_raw = summary.get("cash_available_for_risk", summary.get("buying_power"))
+                try:
+                    available_bp = float(bp_raw) if bp_raw is not None else available_cash
+                except (TypeError, ValueError):
+                    available_bp = available_cash
+                spendable = min(available_cash, available_bp)
+                ch_cash = spendable >= estimated_notional
+                checks.append({
+                    "name": "cash_solvency",
+                    "passed": ch_cash,
+                    "detail": (
+                        f"Available cash/BP ${spendable:.2f} >= required notional ${estimated_notional:.2f}"
+                        if ch_cash
+                        else f"Insufficient USD cash: available ${spendable:.2f} < required ${estimated_notional:.2f}"
+                    ),
+                })
+                if not ch_cash:
+                    failed_reasons.append("Insufficient cash in paper account to cover notional.")
         else:
             checks.append({
                 "name": "cash_solvency",
                 "passed": True,
-                "detail": f"SELL order: cash check skipped (available: ${available_cash:.2f})"
+                "detail": f"SELL order: cash check skipped (available: {available_cash})",
             })
 
         # 12. Snapshot Freshness & Adapter Connectivity
         is_stale = paper_status.get("is_stale", True)
         gw_conn = paper_status.get("gateway_connection") or paper_status.get("connection_state", "DISCONNECTED")
         ch_fresh = (not is_stale) and (gw_conn in ("CONNECTED", "SYNCED", "OK"))
+        if target_broker == "alpaca":
+            fresh_detail = (
+                f"Alpaca snapshot fresh (age={paper_status.get('snapshot_age_seconds')}s) and connected"
+                if ch_fresh
+                else (
+                    f"Alpaca snapshot stale/invalid (is_stale={is_stale}, "
+                    f"connection={gw_conn}, codes={paper_status.get('reason_codes')})"
+                )
+            )
+        else:
+            fresh_detail = (
+                "Snapshot fresh and Gateway connected"
+                if ch_fresh
+                else f"IBKR snapshot stale ({is_stale}) or Gateway disconnected ({gw_conn})"
+            )
         checks.append({
             "name": "snapshot_freshness",
             "passed": ch_fresh,
-            "detail": "Snapshot fresh and Gateway connected" if ch_fresh
-            else f"IBKR snapshot stale ({is_stale}) or Gateway disconnected ({gw_conn})"
+            "detail": fresh_detail,
         })
         if not ch_fresh:
             if is_stale:
@@ -785,15 +1021,20 @@ class OrderExecutionService:
                 failed_reasons.append("Gateway connection state is DISCONNECTED.")
 
         # 13. Market Session & Quote Validation (with Price Collar)
+        # Alpaca pilot: enforce ≤30s quote age and ≤1% spread (D2.6 / D2.7B-1)
         if proposal.market_quote:
             collar_pct = float(settings.get("max_price_collar_pct", 5.0))
-            q_res = market_data_service.validate_quote(
-                quote_payload=proposal.market_quote,
-                limit_price=proposal.limit_price,
-                action=proposal.action,
-                max_price_collar_pct=collar_pct,
-                now_utc=now_utc,
-            )
+            quote_kwargs: Dict[str, Any] = {
+                "quote_payload": proposal.market_quote,
+                "limit_price": proposal.limit_price,
+                "action": proposal.action,
+                "max_price_collar_pct": collar_pct,
+                "now_utc": now_utc,
+            }
+            if target_broker == "alpaca":
+                quote_kwargs["max_quote_age"] = 30.0
+                quote_kwargs["max_spread_pct"] = 1.0
+            q_res = market_data_service.validate_quote(**quote_kwargs)
             ch_quote = q_res.is_valid
             checks.append({
                 "name": "quote_validation_contract",
@@ -806,13 +1047,21 @@ class OrderExecutionService:
         else:
             # Fallback to local snapshot market price if no explicit streaming quote provided
             mkt_price = float(proposal.limit_price)
-            for p in positions:
-                if p.get("symbol", "").upper() == sym:
-                    mkt_price = float(p.get("market_price", proposal.limit_price))
+            for p in positions or []:
+                if str(p.get("symbol") or "").upper() == sym:
+                    mkt_price = float(p.get("market_price") or p.get("current_price") or proposal.limit_price)
                     break
 
             collar_pct = float(settings.get("max_price_collar_pct", 5.0))
-            if mkt_price > 0:
+            if target_broker == "alpaca":
+                # Alpaca pilot requires an explicit fresh broker quote — fail closed
+                checks.append({
+                    "name": "quote_validation_contract",
+                    "passed": False,
+                    "detail": "Alpaca pilot requires market_quote (≤30s, spread ≤1%)",
+                })
+                failed_reasons.append("Alpaca pilot requires a fresh executable market_quote.")
+            elif mkt_price > 0:
                 dev = abs(proposal.limit_price - mkt_price) / mkt_price * 100.0
                 ch_collar = dev <= collar_pct
                 checks.append({
@@ -827,13 +1076,25 @@ class OrderExecutionService:
                 checks.append({"name": "price_collar", "passed": True, "detail": "Price collar evaluated"})
 
         all_passed = len(failed_reasons) == 0
-        return {
+        result = {
             "passed": all_passed,
             "evaluated_at": now_utc.isoformat(),
             "checks": checks,
             "failure_reasons": failed_reasons,
             "failed_reasons": failed_reasons,
+            "broker": target_broker,
         }
+        if alpaca_snapshot_meta is not None:
+            result["alpaca_snapshot"] = {
+                "ok": alpaca_snapshot_meta.get("ok"),
+                "reason_codes": alpaca_snapshot_meta.get("reason_codes"),
+                "snapshot_age_seconds": alpaca_snapshot_meta.get("snapshot_age_seconds"),
+                "positions_count": alpaca_snapshot_meta.get("positions_count"),
+                "open_orders_count": alpaca_snapshot_meta.get("open_orders_count"),
+                "source": alpaca_snapshot_meta.get("source"),
+                "env": alpaca_snapshot_meta.get("env"),
+            }
+        return result
 
     # =========================================================================
     # Model ORM Serialization
@@ -878,6 +1139,7 @@ class OrderExecutionService:
         return {
             "order_id": order.order_id,
             "client_idempotency_key": order.client_order_id,
+            "broker": getattr(order, "broker", "ibkr") or "ibkr",
             "account_id": order.account_id,
             "symbol": order.symbol,
             "action": order.action,
@@ -913,9 +1175,20 @@ class OrderExecutionService:
     # Transactional Order Lifecycle Operations
     # =========================================================================
 
-    def propose_order(self, db: Session, proposal: PaperOrderProposal, actor: str = "ADMIN") -> Dict[str, Any]:
+    def propose_order(
+        self,
+        db: Session,
+        proposal: PaperOrderProposal,
+        actor: str = "ADMIN",
+        now_utc: Optional[datetime] = None,
+    ) -> Dict[str, Any]:
         """Proposes a new paper order and executes risk invariant checks transactionally."""
-        now_utc = datetime.now(timezone.utc)
+        if now_utc is None:
+            now_utc = datetime.now(timezone.utc)
+        elif now_utc.tzinfo is None:
+            now_utc = now_utc.replace(tzinfo=timezone.utc)
+        else:
+            now_utc = now_utc.astimezone(timezone.utc)
         settings = self.get_execution_settings(db)
 
         # Explicit Paper Account Binding Check (D2.3A.1 & Stage D2 Multi-Broker)
@@ -1014,7 +1287,31 @@ class OrderExecutionService:
         )
         db.add(ev2)
 
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # Concurrent duplicate client_order_id — return the winner (no broker submit).
+            db.rollback()
+            existing = (
+                db.query(PaperOrder)
+                .filter(PaperOrder.client_order_id == client_key)
+                .first()
+            )
+            if existing:
+                events = (
+                    db.query(PaperOrderEvent)
+                    .filter(PaperOrderEvent.order_id == existing.order_id)
+                    .order_by(PaperOrderEvent.event_sequence.asc())
+                    .all()
+                )
+                logger.info(
+                    "Idempotent proposal race resolved to existing order %s (key=%s)",
+                    existing.order_id,
+                    client_key,
+                )
+                return self._order_to_dict(existing, events)
+            raise
+
         db.refresh(order)
 
         events = [ev1, ev2]
@@ -1078,12 +1375,53 @@ class OrderExecutionService:
         timeout_minutes = int(settings.get("approval_timeout_minutes", 15))
         expires_at = datetime.utcnow() + timedelta(minutes=timeout_minutes)
 
+        # D2.7B-2: bind approval to an immutable proposal fingerprint (never auto-submits).
+        from app.services.alpaca_guarded_lifecycle import compute_proposal_fingerprint
+
+        approved_version = int(order.version) + 1
+        approved_payload = {
+            "ticker": order.symbol,
+            "side": order.action,
+            "quantity": float(order.quantity),
+            "limit_price": float(order.limit_price),
+            "notional": float(order.estimated_notional),
+            "account_id": order.account_id,
+            "broker": getattr(order, "broker", "ibkr") or "ibkr",
+            "client_order_id": order.client_order_id,
+        }
+        fingerprint = compute_proposal_fingerprint(
+            ticker=approved_payload["ticker"],
+            side=approved_payload["side"],
+            quantity=approved_payload["quantity"],
+            limit_price=approved_payload["limit_price"],
+            notional=approved_payload["notional"],
+            account_id=approved_payload["account_id"],
+            broker=approved_payload["broker"],
+            client_order_id=approved_payload["client_order_id"],
+            version=approved_version,
+        )
+        try:
+            risk_meta = json.loads(order.risk_check_json or "{}")
+            if not isinstance(risk_meta, dict):
+                risk_meta = {}
+        except Exception:
+            risk_meta = {}
+        risk_meta["approval_metadata"] = {
+            "fingerprint": fingerprint,
+            "approved_version": approved_version,
+            "approved_payload": approved_payload,
+            "approved_by": actor,
+            "auto_submit": False,
+            "note": "Approval does not authorize broker submission",
+        }
+        order.risk_check_json = json.dumps(risk_meta)
+
         prev_status = order.status
         order.status = "APPROVED"
         order.approved_by = actor
         order.approved_at = datetime.utcnow()
         order.approval_expires_at = expires_at
-        order.version += 1
+        order.version = approved_version
         order.updated_at = datetime.utcnow()
 
         # Fetch latest sequence
@@ -1095,7 +1433,13 @@ class OrderExecutionService:
             to_status="APPROVED",
             action="ORDER_APPROVED",
             actor=actor,
-            reason=f"Approved by administrator. Approval valid for {timeout_minutes} minutes.",
+            reason=(
+                f"Approved by administrator. Approval valid for {timeout_minutes} minutes. "
+                f"Fingerprint={fingerprint[:16]}…; auto-submit=false"
+            ),
+            event_data_json=json.dumps(
+                {"fingerprint": fingerprint, "approved_payload": approved_payload}
+            ),
             created_at=datetime.utcnow(),
         )
         db.add(new_ev)
@@ -1310,18 +1654,30 @@ class OrderExecutionService:
         report_details: Optional[Dict[str, Any]] = None,
         **kwargs
     ) -> Dict[str, Any]:
-        """Reports execution agent lifecycle updates (SUBMITTING, SUBMITTED, PARTIALLY_FILLED, FILLED, UNKNOWN, REJECTED)."""
+        """Reports execution agent lifecycle updates.
+
+        Accepts SUBMITTING/SUBMITTED/PARTIALLY_FILLED/FILLED/UNKNOWN/
+        SUBMISSION_UNKNOWN/RECONCILIATION_REQUIRED/REJECTED/CANCELLED/EXPIRED.
+        Illegal or duplicate transitions are rejected or treated as idempotent.
+        """
         if details is None:
             details = report_details or {}
         now = datetime.utcnow()
         settings = self.get_execution_settings(db)
 
+        from app.services.alpaca_guarded_lifecycle import (
+            assert_transition_allowed,
+            normalize_lifecycle_status,
+        )
+
+        target_status = normalize_lifecycle_status(target_status)
+
         order = db.query(PaperOrder).filter(PaperOrder.order_id == order_id).with_for_update().first()
         if not order:
             raise ValueError(f"Order '{order_id}' not found.")
 
-        # Lease ownership check
-        if order.claimed_by_agent != agent_id and target_status not in ("UNKNOWN",):
+        # Lease ownership check (quarantine reports may arrive without lease)
+        if order.claimed_by_agent != agent_id and target_status not in QUARANTINE_ORDER_STATUSES:
             raise ValueError(f"Agent '{agent_id}' does not own active lease on order '{order_id}' (owned by '{order.claimed_by_agent}').")
 
         # Idempotency guard: If already in target status, return success without duplicate event
@@ -1331,13 +1687,26 @@ class OrderExecutionService:
 
         # Pre-submission Emergency Stop Check
         if target_status in ("SUBMITTING", "SUBMITTED") and settings.get("emergency_stop", True):
-            target_status = "UNKNOWN"
+            # Preserve IBKR UNKNOWN quarantine semantics; Alpaca uses SUBMISSION_UNKNOWN.
+            order_broker = str(getattr(order, "broker", "") or "").lower()
+            target_status = (
+                "SUBMISSION_UNKNOWN" if order_broker == "alpaca" else "UNKNOWN"
+            )
             details["quarantine_reason"] = "Emergency Stop engaged during in-flight submission"
+
+        # Enforce Alpaca guarded lifecycle transitions (fail closed).
+        # IBKR keeps its pre-existing report semantics for regression compatibility.
+        if str(getattr(order, "broker", "") or "").lower() == "alpaca":
+            try:
+                assert_transition_allowed(order.status, target_status)
+            except ValueError as exc:
+                raise ValueError(str(exc)) from exc
 
         prev_status = order.status
         order.status = target_status
         order.version += 1
         order.updated_at = now
+        order.can_auto_resubmit = False
 
         # Update specific fields based on target status
         if target_status == "SUBMITTED":
@@ -1356,7 +1725,7 @@ class OrderExecutionService:
             order.avg_fill_price = float(details.get("avg_fill_price", order.avg_fill_price or order.limit_price))
             order.completed_at = now
             order.execution_report_json = json.dumps(details)
-            # Release claim
+            order.requires_manual_reconciliation = False
             claim = db.query(PaperExecutionClaim).filter(
                 PaperExecutionClaim.order_id == order_id,
                 PaperExecutionClaim.is_active == True
@@ -1366,13 +1735,14 @@ class OrderExecutionService:
                 claim.released_at = now
                 claim.release_reason = "Order filled"
 
-        elif target_status == "UNKNOWN":
+        elif target_status in QUARANTINE_ORDER_STATUSES:
             order.requires_manual_reconciliation = True
             order.can_auto_resubmit = False
             order.execution_report_json = json.dumps(details)
 
-        elif target_status == "REJECTED":
+        elif target_status in ("REJECTED", "CANCELLED", "EXPIRED"):
             order.execution_report_json = json.dumps(details)
+            order.requires_manual_reconciliation = False
             claim = db.query(PaperExecutionClaim).filter(
                 PaperExecutionClaim.order_id == order_id,
                 PaperExecutionClaim.is_active == True
@@ -1380,7 +1750,7 @@ class OrderExecutionService:
             if claim:
                 claim.is_active = False
                 claim.released_at = now
-                claim.release_reason = "Order rejected"
+                claim.release_reason = f"Order {target_status.lower()}"
 
         last_ev = db.query(func.max(PaperOrderEvent.event_sequence)).filter(PaperOrderEvent.order_id == order_id).scalar() or 0
         new_ev = PaperOrderEvent(
@@ -1411,16 +1781,24 @@ class OrderExecutionService:
         reason: str = "Manual administrator reconciliation",
         actor: str = "ADMIN"
     ) -> Dict[str, Any]:
-        """Manually reconciles and releases an order from UNKNOWN quarantine."""
-        if resolution_status not in ("FILLED", "CANCELLED", "REJECTED"):
-            raise ValueError(f"Resolution status must be FILLED, CANCELLED, or REJECTED (got '{resolution_status}').")
+        """Manually reconciles and releases an order from quarantine."""
+        if resolution_status not in ("FILLED", "CANCELLED", "REJECTED", "EXPIRED"):
+            raise ValueError(
+                f"Resolution status must be FILLED, CANCELLED, REJECTED, or EXPIRED (got '{resolution_status}')."
+            )
 
         order = db.query(PaperOrder).filter(PaperOrder.order_id == order_id).with_for_update().first()
         if not order:
             raise ValueError(f"Order '{order_id}' not found.")
 
-        if not order.requires_manual_reconciliation and order.status != "UNKNOWN":
-            raise ValueError(f"Order '{order_id}' is not in UNKNOWN quarantine state.")
+        if (
+            not order.requires_manual_reconciliation
+            and order.status not in QUARANTINE_ORDER_STATUSES
+        ):
+            raise ValueError(
+                f"Order '{order_id}' is not in a quarantine state "
+                f"(status={order.status}, requires_manual_reconciliation={order.requires_manual_reconciliation})."
+            )
 
         prev_status = order.status
         order.status = resolution_status
@@ -1554,6 +1932,24 @@ class OrderExecutionService:
         if not order:
             return None
         events = db.query(PaperOrderEvent).filter(PaperOrderEvent.order_id == order_id).order_by(PaperOrderEvent.event_sequence.asc()).all()
+        return self._order_to_dict(order, events)
+
+    def get_order_by_client_order_id(
+        self, db: Session, client_order_id: str
+    ) -> Optional[Dict[str, Any]]:
+        """Idempotent restart lookup by durable client_order_id."""
+        cid = str(client_order_id or "").strip()
+        if not cid:
+            return None
+        order = db.query(PaperOrder).filter(PaperOrder.client_order_id == cid).first()
+        if not order:
+            return None
+        events = (
+            db.query(PaperOrderEvent)
+            .filter(PaperOrderEvent.order_id == order.order_id)
+            .order_by(PaperOrderEvent.event_sequence.asc())
+            .all()
+        )
         return self._order_to_dict(order, events)
 
     def _load_orders_from_db(self, db: Session) -> Dict[str, Any]:
