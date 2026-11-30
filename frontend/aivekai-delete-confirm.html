@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Confirm AivekAI Account Deletion | Mozarex</title>
+  <style>
+    :root {
+      --ink: #0f2a24;
+      --teal: #006b5c;
+      --muted: #4f635d;
+      --bg: #f3f7f5;
+      --card: #ffffff;
+      --danger: #9b1c1c;
+      --danger-hover: #7f1515;
+      --danger-bg: #fff8f7;
+      --danger-line: #f0d2d0;
+      --warn-bg: #fffbeb;
+      --warn-line: #f5d08a;
+      --warn-ink: #8a5300;
+      --ok-bg: #eef9f4;
+      --ok-line: #b4e2cf;
+      --line: #d5e3de;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #c9ebe2 0%, transparent 55%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    .site-header {
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom: 1px solid var(--line);
+    }
+    .site-nav {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .nav-brand {
+      font-weight: 750;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .nav-brand span { color: var(--teal); }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .nav-links a:hover { color: var(--teal); }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 40px 20px 72px;
+    }
+    .brand {
+      font-size: 1.85rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      color: var(--teal);
+      margin: 0 0 6px;
+    }
+    h1 {
+      font-size: 1.42rem;
+      margin: 0 0 12px;
+      line-height: 1.3;
+    }
+    p {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.96rem;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      margin-top: 20px;
+      box-shadow: 0 2px 12px rgba(15, 42, 36, 0.04);
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 13px 22px;
+      min-height: 48px;
+      font-size: 0.98rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+    .btn-danger:disabled { opacity: 0.55; cursor: not-allowed; }
+    .banner {
+      display: none;
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+    .banner.ok {
+      display: block;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-line);
+      color: var(--ink);
+    }
+    .banner.warn {
+      display: block;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      color: var(--warn-ink);
+    }
+    .banner.err {
+      display: block;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-line);
+      color: var(--danger);
+    }
+    .next-action {
+      display: none;
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
+    .note {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-line);
+      border-radius: 10px;
+      color: var(--danger);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    a {
+      color: var(--teal);
+      overflow-wrap: anywhere;
+    }
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+    @media (max-width: 600px) {
+      .site-nav { padding: 10px 14px; }
+      .nav-links { gap: 10px; font-size: 0.86rem; }
+      main { padding: 24px 14px 56px; }
+      .panel { padding: 18px; border-radius: 14px; }
+      .brand { font-size: 1.55rem; }
+      h1 { font-size: 1.3rem; }
+      .btn-danger { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a class="nav-brand" href="/aivekai" rel="noreferrer">Mozarex <span>&middot; AivekAI</span></a>
+      <div class="nav-links">
+        <a href="/data-deletion.html" rel="noreferrer">Deletion Request</a>
+        <a href="/policy.html" rel="noreferrer">Privacy &amp; Terms</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <p class="brand">AivekAI</p>
+    <h1>Confirm Permanent Account Deletion</h1>
+    <p>
+      Clicking the confirmation button below will permanently delete your AivekAI profile,
+      food diary, weight logs, saved meals, preferences, community posts you authored,
+      uploaded personal media, and Firebase sign-in account. This action cannot be undone.
+    </p>
+
+    <div class="panel">
+      <div id="action-area">
+        <button type="button" id="confirm-btn" class="btn-danger">
+          Confirm Permanent Account Deletion
+        </button>
+      </div>
+
+      <div id="result-banner" class="banner" role="status" aria-live="polite"></div>
+      <p id="request-new-link" class="next-action">
+        <a href="/data-deletion.html" rel="noreferrer">Request a new account deletion link &rarr;</a>
+      </p>
+
+      <div class="note">
+        <strong>Subscription reminder:</strong> Deleting your AivekAI account does <strong>not</strong>
+        cancel active App Store or Google Play subscriptions. Manage or cancel billing in Apple Settings
+        &rarr; Apple Account &rarr; Subscriptions or Google Play &rarr; Payments &amp; subscriptions.
+        Legitimate uncancelled store purchases remain restorable where supported by verified store ownership.
+      </div>
+    </div>
+
+    <footer>
+      &copy; 2026 Mozarex &amp; AivekAI &middot;
+      <a href="/data-deletion.html" rel="noreferrer">Request New Deletion Link</a> &middot;
+      <a href="/policy.html" rel="noreferrer">Privacy Policy &amp; Service Terms</a> &middot;
+      <a href="mailto:info@mozarex.com" rel="noreferrer">info@mozarex.com</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      // Requires explicit user click (POST only; never auto-executes on GET)
+      // to protect against automated email link-scanners.
+      const SUPABASE_FUNCTIONS_BASE = 'https://nrunrjfmqczeowakjnjh.supabase.co/functions/v1';
+      const CONFIRM_ENDPOINT = SUPABASE_FUNCTIONS_BASE + '/confirm-account-deletion-web';
+
+      const params = new URLSearchParams(window.location.search);
+      let token = (params.get('token') || '').trim();
+
+      // Immediately strip query string/token from the browser URL bar and history
+      // so it cannot leak via Referer headers or browser history.
+      if (window.location.search && window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const confirmBtn = document.getElementById('confirm-btn');
+      const actionArea = document.getElementById('action-area');
+      const banner = document.getElementById('result-banner');
+      const requestNewLink = document.getElementById('request-new-link');
+      let isSubmitting = false;
+
+      function showBanner(kind, messageText, showNewLink) {
+        banner.className = 'banner ' + kind;
+        banner.textContent = messageText;
+        requestNewLink.style.display = showNewLink ? 'block' : 'none';
+      }
+
+      if (!token || token.length < 32 || token.length > 256) {
+        token = '';
+        confirmBtn.disabled = true;
+        actionArea.style.display = 'none';
+        showBanner(
+          'err',
+          'This confirmation link is missing or invalid. Please submit a new account deletion request.',
+          true
+        );
+        return;
+      }
+
+      async function submitConfirmation() {
+        if (isSubmitting || !token) return;
+        isSubmitting = true;
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Deleting account\u2026';
+        banner.className = 'banner';
+        banner.textContent = '';
+        requestNewLink.style.display = 'none';
+
+        try {
+          const response = await fetch(CONFIRM_ENDPOINT, {
+            method: 'POST',
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: token })
+          });
+
+          let data = {};
+          try { data = await response.json(); } catch (_) {}
+
+          if (response.ok && data.success === true && data.status === 'completed') {
+            token = '';
+            actionArea.style.display = 'none';
+            showBanner(
+              'ok',
+              'Your AivekAI account and associated personal data have been permanently deleted. ' +
+              'Remember to cancel any active Apple App Store or Google Play subscription separately in your store settings.',
+              false
+            );
+            return;
+          }
+
+          if (response.status === 503) {
+            const isPartialRetry = data.status === 'pending_retry' || data.data_purged === true;
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = isPartialRetry
+              ? 'Retry Final Deletion Step'
+              : 'Retry Confirmation';
+            showBanner(
+              'warn',
+              data.message ||
+              (isPartialRetry
+                ? 'Your app data was removed, but a final cleanup step is still pending. Please click "Retry Final Deletion Step" to complete deletion.'
+                : 'The deletion service is temporarily busy. Your confirmation link is still valid—please click "Retry Confirmation" to try again.'),
+              false
+            );
+            return;
+          }
+
+          if (response.status === 409 || data.error === 'CONFIRMATION_IN_PROGRESS') {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Retry Confirmation';
+            showBanner(
+              'warn',
+              data.message || 'Deletion is already in progress. Please wait a moment and try again.',
+              false
+            );
+            return;
+          }
+
+          if (data.error === 'TOKEN_ALREADY_USED') {
+            token = '';
+            actionArea.style.display = 'none';
+            showBanner(
+              'ok',
+              data.message ||
+              'This confirmation link has already been used to complete account deletion.',
+              false
+            );
+            return;
+          }
+
+          token = '';
+          actionArea.style.display = 'none';
+          showBanner(
+            'err',
+            data.message ||
+            'This confirmation link is invalid or has expired. Please request a new deletion link.',
+            true
+          );
+        } catch (_) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = 'Retry Confirmation';
+          showBanner(
+            'err',
+            'Network error while confirming deletion. Please check your connection and try again, or contact info@mozarex.com.',
+            false
+          );
+        } finally {
+          isSubmitting = false;
+        }
+      }
+
+      confirmBtn.addEventListener('click', submitConfirmation);
+    })();
+  </script>
+</body>
+</html>

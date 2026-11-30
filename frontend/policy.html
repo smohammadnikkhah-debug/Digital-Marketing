@@ -2,267 +2,783 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy & Terms - Mozarex & AivekAI</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #f9f9f9;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy &amp; Service Terms - Mozarex &amp; AivekAI</title>
+  <style>
+    :root {
+      --ink: #0f2a24;
+      --body: #263230;
+      --teal: #006b5c;
+      --teal-hover: #005448;
+      --muted: #5d6e69;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --line: #e1ebe7;
+      --table-line: #dce7e3;
+      --table-head: #eef6f3;
+      --notice-bg: #f4faf7;
+      --danger: #9b1c1c;
+      --danger-ink: #5c1919;
+      --danger-bg: #fff8f7;
+    }
 
-        .container {
-            background-color: #ffffff;
-            padding: 40px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-        }
+    * {
+      box-sizing: border-box;
+    }
 
-        h1 {
-            color: #2c3e50;
-            border-bottom: 2px solid #eaeaea;
-            padding-bottom: 10px;
-        }
+    html {
+      scroll-behavior: smooth;
+    }
 
-        h2 {
-            color: #34495e;
-            margin-top: 30px;
-        }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.62;
+      color: var(--body);
+      background-color: var(--bg);
+    }
 
-        h3 {
-            color: #555;
-        }
+    .site-header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
 
-        ul {
-            padding-left: 20px;
-        }
+    .site-nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
-        li {
-            margin-bottom: 8px;
-        }
+    .nav-brand {
+      font-weight: 750;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
 
-        a {
-            color: #3498db;
-            text-decoration: none;
-        }
+    .nav-brand span {
+      color: var(--teal);
+    }
 
-        a:hover {
-            text-decoration: underline;
-        }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.92rem;
+    }
 
-        .notice-box {
-            background-color: #f8f9fa;
-            border-left: 4px solid #3498db;
-            padding: 15px 20px;
-            margin: 20px 0;
-            border-radius: 0 4px 4px 0;
-        }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+      padding: 4px 2px;
+    }
 
-        .footer {
-            margin-top: 50px;
-            font-size: 0.9em;
-            color: #777;
-            text-align: center;
-        }
-    </style>
+    .nav-links a:hover,
+    .nav-links a[aria-current="page"] {
+      color: var(--teal);
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .page-wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 24px 18px 64px;
+    }
+
+    .container {
+      background-color: var(--card);
+      padding: 40px 36px;
+      border-radius: 12px;
+      box-shadow: 0 2px 14px rgba(15, 42, 36, 0.06);
+      border: 1px solid var(--line);
+    }
+
+    h1 {
+      color: var(--ink);
+      border-bottom: 2px solid #e2ece8;
+      padding-bottom: 12px;
+      margin-top: 0;
+      font-size: 1.85rem;
+      line-height: 1.25;
+    }
+
+    h2 {
+      color: var(--teal);
+      margin-top: 32px;
+      font-size: 1.22rem;
+      line-height: 1.35;
+    }
+
+    h3 {
+      color: #1f3c36;
+      margin-top: 20px;
+      font-size: 1.04rem;
+    }
+
+    .part-heading {
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 28px 0 8px;
+    }
+
+    .quick-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 24px;
+    }
+
+    .quick-nav a {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--table-head);
+      color: var(--teal);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--table-line);
+    }
+
+    .quick-nav a:hover {
+      background: #e1f0ea;
+      text-decoration: none;
+    }
+
+    ul,
+    ol {
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    a {
+      color: var(--teal);
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 16px 0;
+      border-radius: 8px;
+      border: 1px solid var(--table-line);
+    }
+
+    table {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      font-size: 0.94rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--table-line);
+      border-right: 1px solid var(--table-line);
+      vertical-align: top;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: 0;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    th {
+      background: var(--table-head);
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .notice-box {
+      background-color: var(--notice-bg);
+      border-left: 4px solid var(--teal);
+      padding: 14px 18px;
+      margin: 18px 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .warn-box {
+      background-color: var(--danger-bg);
+      border-left: 4px solid var(--danger);
+      padding: 14px 18px;
+      margin: 18px 0;
+      border-radius: 0 8px 8px 0;
+      color: var(--danger-ink);
+    }
+
+    .divider {
+      border: 0;
+      border-top: 2px solid #e2ece8;
+      margin: 40px 0 24px;
+    }
+
+    .footer {
+      margin-top: 32px;
+      font-size: 0.9em;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    @media (max-width: 640px) {
+      .site-nav {
+        padding: 10px 14px;
+      }
+
+      .nav-links {
+        gap: 10px;
+        font-size: 0.88rem;
+      }
+
+      .page-wrap {
+        padding: 14px 12px 48px;
+      }
+
+      .container {
+        padding: 24px 18px;
+        border-radius: 10px;
+      }
+
+      h1 {
+        font-size: 1.5rem;
+      }
+
+      h2 {
+        font-size: 1.14rem;
+        margin-top: 26px;
+      }
+
+      table {
+        font-size: 0.88rem;
+      }
+
+      th,
+      td {
+        padding: 8px 10px;
+      }
+    }
+  </style>
 </head>
 
 <body>
-    <div class="container">
-        <h1>Privacy Policy & Service Terms</h1>
-        <p><strong>Last Updated:</strong> November 6, 2026</p>
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a class="nav-brand" href="/">Mozarex <span>&middot; AivekAI</span></a>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/aivekai">AivekAI</a>
+        <a href="/policy.html" aria-current="page">Privacy &amp; Terms</a>
+        <a href="/data-deletion.html">Account Deletion</a>
+      </div>
+    </nav>
+  </header>
 
-        <p>Mozarex ("we," "our," or "us") is committed to protecting your privacy and providing transparent information regarding our products and applications, including AivekAI (the "App" or "Service"). This policy explains how we collect, use, disclose, and safeguard your information when you use our applications and services.</p>
+  <div class="page-wrap">
+    <main class="container">
+      <h1>Privacy Policy &amp; Service Terms</h1>
+      <p>
+        <strong>Operator:</strong> Mozarex (Product: AivekAI)<br />
+        <strong>Effective Date / Last Updated:</strong> December 1, 2026<br />
+        <strong>Contact:</strong> <a href="mailto:info@mozarex.com">info@mozarex.com</a>
+      </p>
 
-        <h2>1. Information We Collect</h2>
+      <p>
+        Mozarex ("we," "our," or "us") is committed to protecting your privacy and clearly describing how our products
+        and applications&mdash;including <strong>AivekAI</strong> (the "App" or "Service")&mdash;collect, use, share,
+        retain, and delete personal information. By creating an account, accessing, or using AivekAI, you acknowledge
+        this Privacy Policy and agree to the Service Terms below. For privacy or data inquiries relating to other
+        Mozarex products or websites (such as Puratryx, StopTimetryx, or Mozarex web services), please contact <a
+          href="mailto:info@mozarex.com">info@mozarex.com</a>.
+      </p>
 
-        <h3>Personal Data & Health Profile</h3>
-        <p>We may collect personally identifiable information and wellness characteristics, such as your name, email address, age, gender, height, weight, and primary health goals when you register for an account, complete onboarding, or update your profile. This information is used to estimate your daily calorie budgets, target macronutrients, and customize your coaching recommendations.</p>
+      <nav class="quick-nav" aria-label="Page sections">
+        <a href="#privacy-policy">Privacy Policy (&sect;1&ndash;12)</a>
+        <a href="#third-party-providers">Third-Party Providers</a>
+        <a href="#account-deletion">Account Deletion</a>
+        <a href="#service-terms">Service Terms (&sect;13&ndash;29)</a>
+      </nav>
 
-        <h3>Device Permissions</h3>
-        <p>We may request access to certain features from your mobile device, including:</p>
+      <p class="part-heading" id="privacy-policy">Part I &mdash; Privacy Policy</p>
+
+      <h2>1. Information We Collect</h2>
+
+      <h3>1.1 Account &amp; Profile Information</h3>
+      <ul>
+        <li><strong>Account Identifiers:</strong> An internal profile UUID, installation identifier, and Firebase
+          Authentication UID when you sign in with Email/Password, Google Sign-In, or Sign in with Apple.</li>
+        <li><strong>Contact &amp; Profile Details:</strong> Email address (for account login, email verification, and
+          account deletion confirmation), optional display name, optional bio, and optional profile photo.</li>
+        <li><strong>Approximate Location &amp; Nutrition Market Selection:</strong> Coarse country/market code derived
+          from your device locale and/or IP-based country detection via our backend to route food catalogue searches to
+          the appropriate regional nutrition database (such as Australia, US, UK, New Zealand, or international packs).
+          AivekAI does <strong>not</strong> request or collect precise GPS location.</li>
+      </ul>
+
+      <h3>1.2 Health, Fitness &amp; Nutrition Information</h3>
+      <ul>
+        <li><strong>Wellness Profile &amp; Logs:</strong> Optional age, gender, height, weight, target weight, primary
+          nutrition goals, daily calorie, macronutrient, and hydration targets, food diary entries, in-app food search
+          history, exercise logs, AI coach messages, meal photos submitted for visual analysis, saved meals and saved
+          meal ideas, daily hydration logs, and local intermittent fasting history.</li>
+        <li><strong>Apple HealthKit &amp; Google Health Connect (Optional, Read-Only):</strong> If you grant permission,
+          AivekAI reads <strong>steps, workouts, and active energy burned</strong> to display your activity alongside
+          nutrition progress. AivekAI does not request write access to HealthKit or Health Connect.</li>
+      </ul>
+      <div class="notice-box">
+        Health, nutrition, and fitness data you enter or sync is stored on our backend (Supabase) and/or locally on your
+        device to provide core App functionality. It is <strong>not</strong> ephemeral, and it is <strong>never</strong>
+        shared with advertising partners for ad targeting.
+      </div>
+
+      <h3>1.3 Device Permissions</h3>
+      <ul>
+        <li><strong>Camera &amp; Photos:</strong> Used only when you choose to photograph a meal for visual AI
+          nutritional analysis, scan a barcode or nutrition label, or upload a profile or community photo. Meal images
+          are never shared publicly unless you choose to post them to a community group. AivekAI does not capture or
+          upload video.</li>
+        <li><strong>Microphone / Voice Input:</strong> Used only when you dictate a meal; speech is converted to text
+          on-device before text analysis.</li>
+        <li><strong>Notifications:</strong> Used to deliver optional meal, hydration, activity, progress, and community
+          reminders that you configure.</li>
+      </ul>
+      <p>You can change our access to device permissions at any time in your device settings.</p>
+
+      <h3>1.4 Community &amp; User-Generated Content</h3>
+      <p>If you participate in community groups, we store your group memberships, invitations, join requests, posts,
+        uploaded community images, and spam/abuse reports. Content you post in a group is visible to other members of
+        that group (or publicly in public groups).</p>
+
+      <h3>1.5 Subscriptions &amp; Purchase Records</h3>
+      <p>In-app subscriptions and optional lifetime purchases are billed and processed by Apple (App Store) or Google
+        (Google Play). We never receive your payment card numbers. We store product identifiers, entitlement status,
+        renewal/expiry dates, store environment (sandbox vs. production), atomic transaction ownership records, and
+        server-side store notification and billing audit records to verify legitimate purchases and prevent fraud.</p>
+
+      <h3>1.6 Diagnostics, Product Analytics &amp; Advertising Attribution</h3>
+      <p>We collect technical and usage data tied to <strong>pseudonymous</strong> identifiers (such as profile UUIDs,
+        app installation IDs, Firebase instance IDs, and&mdash;where permitted by your platform settings and App
+        Tracking Transparency on iOS&mdash;device advertising identifiers such as IDFA or Android Advertising ID). We do
+        not claim these identifiers are irreversibly anonymised.</p>
+      <ul>
+        <li><strong>Sanitised Product Analytics (Firebase Analytics &amp; PostHog):</strong> App navigation, feature
+          usage, and conversion milestones. We do <strong>not</strong> intentionally send meal titles, raw food search
+          query text, raw health goals, or email addresses in analytics parameters; Discover searches emit query-length
+          buckets only. PostHog (hosted on PostHog's EU endpoint <code>eu.i.posthog.com</code> when configured) has
+          <strong>session replay disabled</strong> in production and test builds.</li>
+        <li><strong>Crash &amp; Stability Diagnostics (Firebase Crashlytics):</strong> Persistent (non-ephemeral) crash
+          logs, stack traces, and pseudonymous diagnostic keys (such as hashed internal identifiers, without raw email
+          addresses or display names) used to maintain app reliability and diagnose crashes.</li>
+        <li><strong>Advertising Measurement (Kochava &amp; TikTok):</strong> Install, registration, trial, and purchase
+          attribution events. Kochava receives an opaque internal user ID and device/advertising identifiers where
+          permitted; your display name is <strong>not</strong> transmitted to Kochava (nor are health or food payloads),
+          and Kochava may forward attribution postbacks to configured advertising measurement partners subject to
+          platform permissions. TikTok (iOS) receives attribution identifiers where permitted by iOS ATT and scrubbed
+          conversion and logging-method occurrence events strictly excluding email, food names, calories, weight, and
+          health goals.</li>
+        <li><strong>Meta / Facebook App Events SDK:</strong> The SDK is present in the binary, with <strong>production
+            initialisation and conversion event transmission disabled by default</strong>. No live production
+          transmission occurs while disabled. If ever separately approved and enabled in a future release after updated
+          disclosures, it is restricted to allowlisted non-health standard events only (never health data, food logs,
+          email, or name), with Advanced Matching and automatic event logging disabled.</li>
+      </ul>
+
+      <h2>2. How We Use Information</h2>
+      <ul>
+        <li>Create, authenticate, and maintain your account and sync your nutrition logs, weight history, and AI chat
+          messages across devices.</li>
+        <li>Calculate personalised daily calorie, macronutrient, and hydration targets and route food search to your
+          regional nutrition catalogue.</li>
+        <li>Generate AI-assisted meal nutrition estimates, exercise insights, and coaching feedback when you grant
+          explicit AI consent.</li>
+        <li>Sync optional HealthKit or Health Connect activity metrics when you enable them.</li>
+        <li>Operate community groups and moderate posts and spam/abuse reports for safety and compliance.</li>
+        <li>Send optional reminders and transactional emails (email verification and account deletion confirmation).
+        </li>
+        <li>Verify store subscriptions, prevent fraud, maintain atomic subscription ownership, and support legitimate
+          purchase restoration.</li>
+        <li>Monitor stability, diagnose crashes, measure product performance, and attribute marketing campaigns.</li>
+        <li>Fulfil verified account deletion requests and comply with legal obligations.</li>
+      </ul>
+
+      <h2>3. Legal Bases (GDPR / UK GDPR Where Applicable)</h2>
+      <p>Where data protection laws such as the GDPR or UK GDPR apply, we rely on: (a) <strong>Contract</strong> to
+        provide core account, tracking, sync, community, and Premium features; (b) <strong>Consent</strong> for AI
+        processing, HealthKit/Health Connect access, optional device permissions, and tracking where required (e.g., iOS
+        ATT); (c) <strong>Legitimate Interests</strong> for security, crash reporting, fraud prevention, subscription
+        integrity, and sanitised product analytics; and (d) <strong>Legal Obligation</strong> for financial compliance
+        and statutory rights.</p>
+
+      <h2 id="third-party-providers">4. Third-Party Providers &amp; Data Sharing</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Provider</th>
+              <th>Purpose</th>
+              <th>Data Processed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Supabase</strong></td>
+              <td>Primary cloud database, file storage, Edge Functions</td>
+              <td>Profile data, food/weight/hydration logs, community content, preferences, subscription &amp; audit
+                records</td>
+            </tr>
+            <tr>
+              <td><strong>Google Firebase</strong></td>
+              <td>Authentication, Analytics, Crashlytics, Cloud Messaging (FCM)</td>
+              <td>Sign-in UID/email, sanitised usage events, persistent crash logs &amp; hashed diagnostic keys, push
+                notification tokens</td>
+            </tr>
+            <tr>
+              <td><strong>OpenAI</strong></td>
+              <td>Consent-gated AI nutrition &amp; coaching analysis (via Edge proxy)</td>
+              <td>Meal descriptions, scanned meal photos, exercise logs, and (for personalised recommendations) basic
+                wellness characteristics</td>
+            </tr>
+            <tr>
+              <td><strong>Resend</strong></td>
+              <td>Transactional email delivery</td>
+              <td>Email address for account verification and account deletion confirmation messages</td>
+            </tr>
+            <tr>
+              <td><strong>Apple &amp; Google</strong></td>
+              <td>In-app purchase processing &amp; optional HealthKit / Health Connect</td>
+              <td>Store billing/entitlements; optional read-only steps, workouts, and active energy</td>
+            </tr>
+            <tr>
+              <td><strong>Open Food Facts</strong></td>
+              <td>Optional public barcode product lookup</td>
+              <td>Scanned product barcode number and standard HTTP request metadata (no account email, name, or health
+                profile)</td>
+            </tr>
+            <tr>
+              <td><strong>PostHog</strong></td>
+              <td>Product analytics (EU endpoint when configured; session replay OFF)</td>
+              <td>Pseudonymous profile/install identifiers and sanitised app events</td>
+            </tr>
+            <tr>
+              <td><strong>Kochava</strong></td>
+              <td>Mobile attribution / advertising measurement</td>
+              <td>Opaque user ID, device/ad identifiers (where permitted), install/registration/subscription events (no
+                display name or health payloads)</td>
+            </tr>
+            <tr>
+              <td><strong>TikTok</strong></td>
+              <td>Advertising measurement (iOS)</td>
+              <td>Attribution identifiers (where permitted) and scrubbed conversion events (no PII, food names, or
+                health data)</td>
+            </tr>
+            <tr>
+              <td><strong>Meta / Facebook</strong></td>
+              <td>Conversion measurement SDK (<strong>disabled by default in production</strong>)</td>
+              <td>No live production transmission while disabled</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>OpenAI Explicit Consent:</strong> We obtain your explicit consent before transmitting meal descriptions,
+        scanned meal photos, exercise logs, or basic wellness characteristics (such as age, weight, height, gender, and
+        primary goals for personalised recommendations) to OpenAI (<code>api.openai.com</code> via our Supabase Edge
+        proxy). OpenAI processes this data strictly to generate your responses and does not use API inputs to train
+        OpenAI models. You can toggle or revoke AI consent at any time in <strong>Settings &rarr; AI Data Sharing
+          Consent</strong>.
+      </p>
+      <p>We do not sell personal information for monetary compensation. Sharing pseudonymous identifiers and conversion
+        events with advertising attribution partners (such as Kochava and TikTok) is disclosed under "Shared" /
+        "Tracking" in Google Play Data Safety and Apple App Privacy disclosures where applicable.</p>
+
+      <h2>5. International Data Processing</h2>
+      <p>Our infrastructure and service providers operate globally (including Singapore / Asia-Pacific cloud
+        infrastructure, the United States, and the European Union such as PostHog EU hosting when configured). Your
+        information may therefore be transferred to and processed in countries outside your country of residence under
+        our providers' technical and contractual safeguards.</p>
+
+      <h2>6. Data Retention</h2>
+      <p>We retain your account, diary, weight, and community data while your account is active. When your account is
+        permanently deleted:</p>
+      <ul>
+        <li><strong>Deleted or anonymised immediately upon completion:</strong> Profile personal, location, and health
+          fields (name, email, bio, photo, body metrics, goals, country/market), food diary and AI chat messages, weight
+          entries, usage logs, saved meals and saved meal ideas, food search history, notification preferences and
+          dispatch logs, FCM push tokens, hydration logs, referral and credit activity, experiment and offer records,
+          email verification send logs, subscription diagnostic and restore-challenge records, community posts,
+          invitations, join requests, and memberships you created, your uploaded profile avatar and authored post media,
+          and your Firebase Authentication sign-in account.</li>
+        <li><strong>Shared community continuity:</strong> Your authored posts and membership are removed. If you created
+          a group that still has other active members, the group continues for those members (promoting another member
+          to group admin if needed); sole-member groups are archived and their metadata and cover images are deleted.
+        </li>
+        <li><strong>Retained records:</strong> An anonymised internal profile UUID stub (no personal details, protected
+          against reactivation or rebinding) for database referential integrity; store transaction ownership records
+          (with active rows marked as account-deleted) and subscription event / store-notification audit ledgers
+          retained for fraud prevention, atomic subscription ownership, legitimate verified store restoration, and
+          legally required financial and tax record-keeping (typically up to 7 years under applicable law); append-only
+          account deletion audit records retained for compliance proof and error recovery; and one-way SHA-256 hashed
+          web deletion request records (containing no raw email addresses or confirmation tokens) retained for rate
+          limiting, abuse prevention, and compliance until removed during administrative maintenance.</li>
+        <li><strong>Third-party vendors:</strong> External analytics and attribution vendors retain pseudonymous event
+          records under their respective retention policies.</li>
+      </ul>
+
+      <h2 id="account-deletion">7. Account &amp; Data Deletion</h2>
+      <p>You may permanently delete your AivekAI account and associated personal data at any time:</p>
+      <ul>
+        <li><strong>In the AivekAI App (fastest):</strong> While signed in, go to <strong>Settings &rarr; Delete
+            Account</strong> and confirm.</li>
+        <li><strong>External Web Request (no app install required):</strong> Visit <a
+            href="https://mozarex.com/data-deletion.html">https://mozarex.com/data-deletion.html</a>, enter your
+          registered email address (no password required), and confirm permanent deletion using the one-time link
+          emailed to you (valid for 24 hours).</li>
+        <li><strong>Support Assistance:</strong> If you cannot access your registered email, contact <a
+            href="mailto:info@mozarex.com">info@mozarex.com</a>.</li>
+      </ul>
+
+      <div class="warn-box">
+        <strong>Important &mdash; Subscriptions &amp; Restoration:</strong> Deleting your AivekAI account does
+        <strong>not</strong> automatically cancel an active Apple App Store or Google Play subscription. Cancel billing
+        separately through your app store:
         <ul>
-            <li><strong>Camera & Photos:</strong> Used to capture or upload images of your meals for visual AI nutritional analysis. Images are processed securely and are never shared publicly unless you choose to post them to the community feed.</li>
-            <li><strong>Notifications:</strong> Used to send you daily reminders to log your meals and hydration, as well as community social updates.</li>
+          <li><strong>Apple App Store:</strong> Device Settings &rarr; Apple Account &rarr; Subscriptions</li>
+          <li><strong>Google Play:</strong> Google Play &rarr; Payments &amp; subscriptions &rarr; Subscriptions</li>
         </ul>
-        <p>You can change our access or permissions at any time in your device's settings.</p>
+        Legitimate, uncancelled Apple or Google purchases remain restorable where supported by verified store ownership
+        and Restore Purchases in accordance with platform and AivekAI recovery rules. Atomic transaction ownership
+        checks remain enforced so purchases cannot be transferred without verified store ownership or used
+        simultaneously across multiple accounts.
+      </div>
 
-        <h3>App Activity Data</h3>
-        <p>We collect data regarding your usage of the App, such as food logs, recipes, exercise logs, daily water consumption, weight entries, community posts, likes, and chat messages with your AI coach. This data is stored to track your progress and provide the core functionality of the App.</p>
+      <h2>8. Your Privacy Choices</h2>
+      <ul>
+        <li>Change Camera, Photos, Microphone, Notifications, HealthKit/Health Connect, iOS App Tracking Transparency,
+          or Android Advertising ID settings at any time in your device settings.</li>
+        <li>Enable or revoke AI nutrition processing consent in <strong>Settings &rarr; AI Data Sharing
+            Consent</strong>.</li>
+        <li>Customise or turn off reminders in <strong>Settings &rarr; Notifications</strong>.</li>
+        <li>Request account deletion in-app or online, or contact <a href="mailto:info@mozarex.com">info@mozarex.com</a>
+          for privacy inquiries, access, or correction requests.</li>
+      </ul>
 
-        <h2>2. Use of Your Information</h2>
-        <p>Having accurate information about you permits us to provide you with a smooth, efficient, and customized experience. Specifically, we may use information collected about you via the App to:</p>
-        <ul>
-            <li>Create and manage your account.</li>
-            <li>Calculate personal metabolic targets (daily calorie budget, water intake, protein/carb/fat targets).</li>
-            <li>Generate real-time nutritional coaching feedback, meal recommendations, and exercise insights.</li>
-            <li>Synchronize your logs, weight history, and chat messages across multiple devices.</li>
-            <li>Enable community social features, including public profile viewing and feed sharing.</li>
-            <li>Send you reminders and notifications regarding your daily routines.</li>
-            <li>Moderate community posts for safety and compliance with content guidelines.</li>
-            <li>Monitor and analyze usage and trends to improve your experience with the App.</li>
-        </ul>
+      <h2>9. Security of Your Information</h2>
+      <p>We apply administrative, technical, and physical safeguards&mdash;including HTTPS/TLS encryption in transit,
+        row-level database security policies, server-side store receipt verification, and authenticated or
+        email-confirmed account deletion&mdash;to help protect your information. However, no electronic transmission or
+        storage system can be guaranteed 100% secure.</p>
 
-        <h2>3. Third-Party Services</h2>
-        <p>We may share information with third parties that perform services for us or on our behalf, including data analysis, hosting services, customer service, and AI processing. We only share personal data with third parties that provide equivalent or equal protection. Specifically, we use:</p>
+      <h2>10. Age Eligibility (18+)</h2>
+      <p>AivekAI is intended strictly for users <strong>18 years of age or older</strong>. We do not knowingly collect
+        personal information from or create accounts for anyone under 18. If you believe a person under 18 has provided
+        information to AivekAI, please contact <a href="mailto:info@mozarex.com">info@mozarex.com</a> so we can promptly
+        remove it.</p>
 
-        <h3>OpenAI (Third-Party AI Service)</h3>
-        <p>AivekAI integrates with OpenAI's API to analyze your food descriptions, scan meal photos, estimate nutrition values, and generate personalized coaching feedback. We obtain your explicit consent before transmitting any data to OpenAI. If consent is granted, the following details may be securely sent to OpenAI (api.openai.com):</p>
-        <ul>
-            <li>Your meal descriptions, text messages, and exercise logs.</li>
-            <li>Photos of food/meals that you choose to scan.</li>
-            <li>Basic wellness characteristics (age, weight, height, gender, and primary goals).</li>
-        </ul>
-        <p>OpenAI processes this data strictly for generating your real-time responses and does not use API inputs to train OpenAI models. You can toggle or revoke your consent at any time in the app settings.</p>
+      <h2>11. Changes to This Privacy Policy</h2>
+      <p>We may update this Privacy Policy from time to time to reflect operational, product, legal, or regulatory
+        changes. Any updates will be posted on this page with a revised "Last Updated" date.</p>
 
-        <h3>Supabase</h3>
-        <p>We use Supabase for secure cloud backend services, including:</p>
-        <ul>
-            <li><strong>Authentication:</strong> To manage user accounts securely.</li>
-            <li><strong>Database:</strong> To store your profile data, daily calorie/water goals, weight history, chat logs, and community posts.</li>
-        </ul>
+      <h2>12. Contact Us</h2>
+      <p>
+        For privacy questions, deletion support, or terms inquiries, contact Mozarex at:<br />
+        <strong>Email:</strong> <a href="mailto:info@mozarex.com">info@mozarex.com</a>
+      </p>
 
-        <h3>Kochava</h3>
-        <p>We use Kochava for app analytics and measurement to understand user signups, onboarding completions, and feature engagement. Kochava collects anonymized device identifiers and app events in compliance with privacy guidelines.</p>
+      <hr class="divider" />
 
-        <h2>4. AI-Generated Information and Accuracy</h2>
-        <p>AivekAI uses artificial intelligence and other automated technologies to analyse information provided by users, including food images, text and other inputs, and to generate estimates and information relating to food, calories, macronutrients and nutrition.</p>
-        <p>AI-generated results may not always be accurate, complete or reliable.</p>
-        <p>Results provided by AivekAI are estimates and may vary depending on factors including image quality, portion size, ingredients, preparation methods, recipes, brands and the information provided by the user.</p>
-        <p>For example, AivekAI may incorrectly identify a food item, estimate its portion size, or calculate its calorie, protein, carbohydrate, fat or other nutritional content.</p>
-        <p>You should review AI-generated results before relying on them and, where appropriate, correct or adjust the information using the features available within AivekAI.</p>
-        <p>AivekAI does not guarantee the accuracy, completeness or reliability of any AI-generated analysis, calorie estimate, nutritional information or recommendation.</p>
+      <p class="part-heading" id="service-terms">Part II &mdash; Service Terms</p>
 
-        <h2>5. Not Medical or Professional Advice</h2>
-        <p>Information provided by AivekAI is intended for general informational and personal tracking purposes only.</p>
-        <p>AivekAI does not provide medical, nutritional, dietary or other professional healthcare advice and is not a substitute for advice from a qualified healthcare professional.</p>
-        <p>You should not rely solely on AivekAI when making decisions concerning your health, medical treatment, dietary requirements or other matters where inaccurate information could result in harm.</p>
-        <p>If you have a medical condition, specific dietary requirement, allergy, eating-related concern, or other health concern, you should seek advice from an appropriately qualified healthcare professional.</p>
+      <h2>13. Acceptance of Terms</h2>
+      <p>By creating an account, accessing or using AivekAI, you agree to these Service Terms and our Privacy Policy.
+      </p>
+      <p>If you do not agree, you should discontinue use of the Service.</p>
+      <p>You are responsible for providing accurate account information and maintaining the security of your login
+        credentials.</p>
 
-        <h2>6. Food Allergies and Intolerances</h2>
-        <p>AivekAI should not be used to determine whether food is safe to consume where allergies, intolerances or other medical dietary restrictions are involved.</p>
-        <p>AI analysis may fail to identify ingredients, allergens, preparation methods or cross-contamination.</p>
-        <p>Users should rely on verified ingredient and allergen information and appropriate professional advice where necessary.</p>
+      <h2>14. AI-Generated Information and Accuracy</h2>
+      <p>AivekAI uses artificial intelligence and other automated technologies to analyse information provided by users,
+        including food images, text and other inputs, and to generate estimates and information relating to food,
+        calories, macronutrients and nutrition.</p>
+      <p>AI-generated results may not always be accurate, complete or reliable.</p>
+      <p>Results provided by AivekAI are estimates and may vary depending on factors including image quality, portion
+        size, ingredients, preparation methods, recipes, brands and the information provided by the user.</p>
+      <p>For example, AivekAI may incorrectly identify a food item, estimate its portion size, or calculate its calorie,
+        protein, carbohydrate, fat or other nutritional content.</p>
+      <p>You should review AI-generated results before relying on them and, where appropriate, correct or adjust the
+        information using the features available within AivekAI.</p>
+      <p>AivekAI does not guarantee the accuracy, completeness or reliability of any AI-generated analysis, calorie
+        estimate, nutritional information or recommendation.</p>
 
-        <h2>7. Calorie and Nutrition Estimates</h2>
-        <p>Calorie and macronutrient values generated by AivekAI are estimates.</p>
-        <p>Actual nutritional values can differ materially from AivekAI's estimates due to portion sizes, ingredients, brands, cooking methods and other factors that may not be visible or known to the AI system.</p>
-        <p>AivekAI does not guarantee that calorie or nutritional information generated through the Service matches the actual nutritional content of a meal or food product.</p>
+      <h2>15. Not Medical or Professional Advice</h2>
+      <p>Information provided by AivekAI is intended for general informational and personal tracking purposes only.</p>
+      <p>AivekAI does not provide medical, nutritional, dietary or other professional healthcare advice and is not a
+        substitute for advice from a qualified healthcare professional.</p>
+      <p>You should not rely solely on AivekAI when making decisions concerning your health, medical treatment, dietary
+        requirements or other matters where inaccurate information could result in harm.</p>
+      <p>If you have a medical condition, specific dietary requirement, allergy, eating-related concern, or other health
+        concern, you should seek advice from an appropriately qualified healthcare professional.</p>
 
-        <h2>8. Data Retention</h2>
-        <p>We will retain your personal information only for as long as is necessary for the purposes set out in this Privacy Policy. We will retain and use your information to the extent necessary to comply with our legal obligations, resolve disputes, and enforce our policies.</p>
+      <h2>16. Food Allergies and Intolerances</h2>
+      <p>AivekAI should not be used to determine whether food is safe to consume where allergies, intolerances or other
+        medical dietary restrictions are involved.</p>
+      <p>AI analysis may fail to identify ingredients, allergens, preparation methods or cross-contamination.</p>
+      <p>Users should rely on verified ingredient and allergen information and appropriate professional advice where
+        necessary.</p>
 
-        <h2>9. Security of Your Information</h2>
-        <p>We use administrative, technical, and physical security measures to help protect your personal information. While we have taken reasonable steps to secure the personal information you provide to us, please be aware that despite our efforts, no security measures are perfect or impenetrable, and no method of data transmission can be guaranteed against any interception or other type of misuse.</p>
+      <h2>17. Calorie and Nutrition Estimates</h2>
+      <p>Calorie and macronutrient values generated by AivekAI are estimates.</p>
+      <p>Actual nutritional values can differ materially from AivekAI's estimates due to portion sizes, ingredients,
+        brands, cooking methods and other factors that may not be visible or known to the AI system.</p>
+      <p>AivekAI does not guarantee that calorie or nutritional information generated through the Service matches the
+        actual nutritional content of a meal or food product.</p>
 
-        <h2>10. Policy for Children</h2>
-        <p>We do not knowingly solicit information from or market to children under the age of 13. If you become aware that any data has been collected from children under age 13, please contact us using the contact information provided below.</p>
+      <h2>18. Subscriptions and Payments</h2>
+      <p>AivekAI offers free features and optional paid subscriptions or one-time lifetime plans that provide access to
+        additional functionality.</p>
+      <p>Paid plans may be offered on a monthly, annual, or lifetime basis, depending on the plans available in the App.
+      </p>
+      <p>Subscription prices, billing periods and included features are displayed before purchase.</p>
+      <p>Payments made through Apple App Store or Google Play are processed by the relevant platform and are subject to
+        its applicable payment terms.</p>
+      <p>Unless otherwise stated at purchase (such as one-time lifetime options), subscriptions automatically renew at
+        the end of each billing period until cancelled.</p>
 
-        <h2>11. Account and Data Deletion</h2>
-        <p>You can request deletion of your AivekAI account and associated personal data at any time.</p>
-        
-        <h3>How to request deletion</h3>
-        <p>To request deletion of your account and associated data, visit: <a href="https://mozarex.com/data-deletion.html" target="_blank">https://mozarex.com/data-deletion.html</a></p>
-        <p>Follow the instructions on that page to submit your deletion request.</p>
-        
-        <p>You may also request deletion from within the AivekAI app by going to:</p>
-        <p><strong>Profile &rarr; Delete Account</strong></p>
-        
-        <p>Once we receive and verify your request, we will delete your account and associated personal data, except where we are required to retain certain information for legal, security, fraud-prevention, or other legitimate purposes. Any data that must be retained will be handled in accordance with our applicable legal obligations and our data-retention practices.</p>
+      <h2>19. Free Trials and Promotional Offers</h2>
+      <p>AivekAI may offer free trials, introductory prices or promotional subscriptions to eligible users.</p>
+      <p>The applicable trial duration, price and conditions will be displayed before confirmation.</p>
+      <p>Where an automatically renewing subscription includes a free trial, charges may begin when the trial ends
+        unless the subscription is cancelled before renewal.</p>
+      <p>Trial eligibility and availability may vary by platform, account or promotion.</p>
 
-        <h2>12. Changes to This Policy</h2>
-        <p>We may update this Policy from time to time in order to reflect changes to our practices or for other operational, legal, or regulatory reasons. We will notify you of any changes by posting the new Policy on this page.</p>
+      <h2>20. Subscription Cancellation &amp; Purchase Restoration</h2>
+      <p>You can cancel your subscription through the platform used to purchase it.</p>
+      <p><strong>Apple App Store:</strong> Open your device's Settings, select your Apple Account, then Subscriptions.
+      </p>
+      <p><strong>Google Play:</strong> Open Google Play, navigate to Payments &amp; subscriptions, then Subscriptions.
+      </p>
+      <p>Cancellation generally prevents future automatic renewals. Access to paid features normally continues until the
+        end of the current paid billing period, subject to the applicable platform terms.</p>
+      <p>Deleting the AivekAI app or your account does not automatically cancel an active subscription. You should
+        cancel your subscription separately through the relevant app store.</p>
+      <p>Legitimate, uncancelled Apple or Google purchases remain restorable where supported by verified store ownership
+        and Restore Purchases in accordance with platform and AivekAI recovery rules. Atomic transaction ownership
+        checks remain enforced so purchases cannot be transferred without verified store ownership or used
+        simultaneously across multiple accounts.</p>
 
-        <h2>13. Contact Us</h2>
-        <p>If you have questions or comments about this Privacy Policy & Terms, please contact us at:</p>
-        <p><strong>Email:</strong> <a href="mailto:info@mozarex.com">info@mozarex.com</a></p>
+      <h2>21. Refunds and Consumer Rights</h2>
+      <p>Refund requests for purchases processed through Apple or Google Play should generally be submitted through the
+        relevant platform's refund process.</p>
+      <p>Nothing in these Terms excludes, restricts or modifies any rights or remedies that cannot lawfully be excluded,
+        including applicable rights under the Australian Consumer Law.</p>
+      <p>Where required by applicable law, users may be entitled to remedies for services that fail to meet statutory
+        consumer guarantees.</p>
 
-        <h2>14. Acceptance of Terms</h2>
-        <p>By creating an account, accessing or using AivekAI, you agree to these Service Terms and our Privacy Policy.</p>
-        <p>If you do not agree, you should discontinue use of the Service.</p>
-        <p>You are responsible for providing accurate account information and maintaining the security of your login credentials.</p>
+      <h2>22. Smart Weight Loss and Personalised Plans</h2>
+      <p>AivekAI may provide personalised weight-management goals, calorie targets, activity suggestions, hydration
+        reminders and daily missions.</p>
+      <p>These features are intended to support general wellness and personal progress tracking.</p>
+      <p>Plans and recommendations are based on information supplied by users and automated calculations. Individual
+        results may vary.</p>
+      <p>AivekAI does not guarantee weight loss, weight gain, specific fitness outcomes or improvements in health.</p>
+      <p>Users should exercise appropriate judgement and consult qualified healthcare professionals before making
+        significant dietary or exercise changes, particularly where medical conditions or other health concerns exist.
+      </p>
 
-        <h2>15. Subscriptions and Payments</h2>
-        <p>AivekAI offers free features and optional paid subscriptions that provide access to additional functionality.</p>
-        <p>Paid subscriptions may be offered on a monthly or annual basis, depending on the plans available in the App.</p>
-        <p>Subscription prices, billing periods and included features are displayed before purchase.</p>
-        <p>Payments made through Apple App Store or Google Play are processed by the relevant platform and are subject to its applicable payment terms.</p>
-        <p>Unless otherwise stated at purchase, subscriptions automatically renew at the end of each billing period until cancelled.</p>
+      <h2>23. User Responsibilities and Acceptable Use</h2>
+      <p>When using AivekAI, you agree not to:</p>
+      <ul>
+        <li>Provide fraudulent or misleading information.</li>
+        <li>Attempt to gain unauthorised access to accounts, systems or data.</li>
+        <li>Use the Service for unlawful, abusive or harmful activities.</li>
+        <li>Upload content that infringes the rights of others.</li>
+        <li>Harass, threaten or abuse other users.</li>
+        <li>Interfere with the security or operation of the Service.</li>
+      </ul>
+      <p>We may restrict or suspend access where reasonably necessary to address misuse, security threats or violations
+        of these Terms, subject to applicable law.</p>
 
-        <h2>16. Free Trials and Promotional Offers</h2>
-        <p>AivekAI may offer free trials, introductory prices or promotional subscriptions to eligible users.</p>
-        <p>The applicable trial duration, price and conditions will be displayed before confirmation.</p>
-        <p>Where an automatically renewing subscription includes a free trial, charges may begin when the trial ends unless the subscription is cancelled before renewal.</p>
-        <p>Trial eligibility and availability may vary by platform, account or promotion.</p>
+      <h2>24. Community Content</h2>
+      <p>AivekAI may allow users to share posts, recipes, comments and other content with the community.</p>
+      <p>You remain responsible for content you submit and must have the necessary rights to share it.</p>
+      <p>By publishing content through community features, you grant Mozarex a non-exclusive licence to host, display,
+        process and distribute that content as necessary to operate those features.</p>
+      <p>We may moderate or remove content that violates these Terms, applicable laws or community safety requirements.
+      </p>
 
-        <h2>17. Subscription Cancellation</h2>
-        <p>You can cancel your subscription through the platform used to purchase it.</p>
-        <p><strong>Apple App Store:</strong> Open your device's Settings, select your Apple Account, then Subscriptions.</p>
-        <p><strong>Google Play:</strong> Open Google Play, navigate to Payments &amp; subscriptions, then Subscriptions.</p>
-        <p>Cancellation generally prevents future automatic renewals. Access to paid features normally continues until the end of the current paid billing period, subject to the applicable platform terms.</p>
-        <p>Deleting the AivekAI app or your account does not automatically cancel an active subscription. You should cancel your subscription separately through the relevant app store.</p>
+      <h2>25. Service Availability and Changes</h2>
+      <p>We aim to provide a reliable and continuously improving Service. However, availability may be affected by
+        maintenance, technical issues, network interruptions or third-party services.</p>
+      <p>We may introduce, modify or discontinue features where reasonably necessary for security, legal compliance,
+        operational requirements or product improvements.</p>
+      <p>Where a material change affects paid services, we will provide any notice or remedy required by applicable law.
+      </p>
 
-        <h2>18. Refunds and Consumer Rights</h2>
-        <p>Refund requests for purchases processed through Apple or Google Play should generally be submitted through the relevant platform's refund process.</p>
-        <p>Nothing in these Terms excludes, restricts or modifies any rights or remedies that cannot lawfully be excluded, including applicable rights under the Australian Consumer Law.</p>
-        <p>Where required by applicable law, users may be entitled to remedies for services that fail to meet statutory consumer guarantees.</p>
+      <h2>26. Intellectual Property</h2>
+      <p>AivekAI, including its software, branding, interface designs and original content, is owned by Mozarex or its
+        licensors.</p>
+      <p>You receive a limited, personal, non-exclusive and non-transferable right to use the App in accordance with
+        these Terms and applicable app store rules.</p>
+      <p>You may not reproduce, distribute, reverse-engineer or commercially exploit protected elements of the Service
+        except as permitted by applicable law or with appropriate authorisation.</p>
 
-        <h2>19. Smart Weight Loss and Personalised Plans</h2>
-        <p>AivekAI may provide personalised weight-management goals, calorie targets, activity suggestions, hydration reminders and daily missions.</p>
-        <p>These features are intended to support general wellness and personal progress tracking.</p>
-        <p>Plans and recommendations are based on information supplied by users and automated calculations. Individual results may vary.</p>
-        <p>AivekAI does not guarantee weight loss, weight gain, specific fitness outcomes or improvements in health.</p>
-        <p>Users should exercise appropriate judgement and consult qualified healthcare professionals before making significant dietary or exercise changes, particularly where medical conditions or other health concerns exist.</p>
+      <h2>27. Limitations of Liability</h2>
+      <p>To the extent permitted by applicable law, AivekAI is provided without a guarantee that the Service will be
+        uninterrupted or error-free.</p>
+      <p>AI-generated nutritional estimates, fitness suggestions and personalised recommendations should not be treated
+        as guaranteed or professionally verified results.</p>
+      <p>Nothing in these Terms limits liability or consumer rights where doing so would be unlawful, including rights
+        under the Australian Consumer Law.</p>
 
-        <h2>20. User Responsibilities and Acceptable Use</h2>
-        <p>When using AivekAI, you agree not to:</p>
-        <ul>
-            <li>Provide fraudulent or misleading information.</li>
-            <li>Attempt to gain unauthorised access to accounts, systems or data.</li>
-            <li>Use the Service for unlawful, abusive or harmful activities.</li>
-            <li>Upload content that infringes the rights of others.</li>
-            <li>Harass, threaten or abuse other users.</li>
-            <li>Interfere with the security or operation of the Service.</li>
-        </ul>
-        <p>We may restrict or suspend access where reasonably necessary to address misuse, security threats or violations of these Terms, subject to applicable law.</p>
+      <h2>28. Governing Law</h2>
+      <p>These Terms are governed by the laws of Victoria, Australia, subject to any mandatory consumer protections or
+        other laws applicable in a user's jurisdiction.</p>
 
-        <h2>21. Community Content</h2>
-        <p>AivekAI may allow users to share posts, recipes, comments and other content with the community.</p>
-        <p>You remain responsible for content you submit and must have the necessary rights to share it.</p>
-        <p>By publishing content through community features, you grant Mozarex a non-exclusive licence to host, display, process and distribute that content as necessary to operate those features.</p>
-        <p>We may moderate or remove content that violates these Terms, applicable laws or community safety requirements.</p>
+      <h2>29. Changes to Service Terms</h2>
+      <p>We may update these Service Terms to reflect changes in our products, business practices or legal requirements.
+      </p>
+      <p>The updated terms will be published on this page with a revised effective date.</p>
+      <p>Where required by law, we will provide additional notice or obtain consent before material changes take effect.
+      </p>
+    </main>
 
-        <h2>22. Service Availability and Changes</h2>
-        <p>We aim to provide a reliable and continuously improving Service. However, availability may be affected by maintenance, technical issues, network interruptions or third-party services.</p>
-        <p>We may introduce, modify or discontinue features where reasonably necessary for security, legal compliance, operational requirements or product improvements.</p>
-        <p>Where a material change affects paid services, we will provide any notice or remedy required by applicable law.</p>
-
-        <h2>23. Intellectual Property</h2>
-        <p>AivekAI, including its software, branding, interface designs and original content, is owned by Mozarex or its licensors.</p>
-        <p>You receive a limited, personal, non-exclusive and non-transferable right to use the App in accordance with these Terms and applicable app store rules.</p>
-        <p>You may not reproduce, distribute, reverse-engineer or commercially exploit protected elements of the Service except as permitted by applicable law or with appropriate authorisation.</p>
-
-        <h2>24. Limitations of Liability</h2>
-        <p>To the extent permitted by applicable law, AivekAI is provided without a guarantee that the Service will be uninterrupted or error-free.</p>
-        <p>AI-generated nutritional estimates, fitness suggestions and personalised recommendations should not be treated as guaranteed or professionally verified results.</p>
-        <p>Nothing in these Terms limits liability or consumer rights where doing so would be unlawful, including rights under the Australian Consumer Law.</p>
-
-        <h2>25. Governing Law</h2>
-        <p>These Terms are governed by the laws of Victoria, Australia, subject to any mandatory consumer protections or other laws applicable in a user's jurisdiction.</p>
-
-        <h2>26. Changes to Service Terms</h2>
-        <p>We may update these Service Terms to reflect changes in our products, business practices or legal requirements.</p>
-        <p>The updated terms will be published on this page with a revised effective date.</p>
-        <p>Where required by law, we will provide additional notice or obtain consent before material changes take effect.</p>
-    </div>
-    <div class="footer">
-        &copy; 2026 Mozarex & AivekAI. All rights reserved. &middot; <a href="/aivekai/partners/terms">Partner Terms & Policy</a>
-    </div>
+    <footer class="footer">
+      &copy; 2026 Mozarex &amp; AivekAI. All rights reserved. &middot;
+      <a href="/">Mozarex Home</a> &middot;
+      <a href="/aivekai">AivekAI</a> &middot;
+      <a href="/data-deletion.html">Account Deletion</a> &middot;
+      <a href="/aivekai/partners/terms">Partner Terms &amp; Policy</a>
+    </footer>
+  </div>
 </body>
 
 </html>

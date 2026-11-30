@@ -2,180 +2,553 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Data Deletion Request - Mozarex</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 40px 20px;
-            background-color: #f9f9f9;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-        }
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AivekAI — Account &amp; Data Deletion Request | Mozarex</title>
+  <style>
+    :root {
+      --ink: #0f2a24;
+      --teal: #006b5c;
+      --teal-hover: #005448;
+      --muted: #4f635d;
+      --bg: #f3f7f5;
+      --card: #ffffff;
+      --danger: #9b1c1c;
+      --danger-bg: #fff8f7;
+      --danger-line: #f0d2d0;
+      --line: #d5e3de;
+    }
 
-        .container {
-            background-color: #ffffff;
-            padding: 40px;
-            border-radius: 8px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-        }
+    * {
+      box-sizing: border-box;
+    }
 
-        h1 {
-            color: #2c3e50;
-            margin-bottom: 10px;
-            text-align: center;
-        }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #c9ebe2 0%, transparent 55%),
+        radial-gradient(900px 400px at 100% 0%, #e8f2ef 0%, transparent 50%),
+        var(--bg);
+      min-height: 100vh;
+    }
 
-        p {
-            margin-bottom: 20px;
-            color: #555;
-            text-align: center;
-        }
+    .site-header {
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
 
-        .form-group {
-            margin-bottom: 20px;
-            display: flex;
-            flex-direction: column;
-            text-align: left;
-        }
+    .site-nav {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
-        label {
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #2c3e50;
-        }
+    .nav-brand {
+      font-weight: 750;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
 
-        input[type="email"],
-        input[type="text"],
-        textarea {
-            padding: 10px 14px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 1em;
-            font-family: inherit;
-            outline: none;
-            transition: border-color 0.3s;
-        }
+    .nav-brand span {
+      color: var(--teal);
+    }
 
-        input[type="email"]:focus,
-        input[type="text"]:focus,
-        textarea:focus {
-            border-color: #3498db;
-        }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
 
-        textarea {
-            resize: vertical;
-            min-height: 100px;
-        }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
 
-        .button {
-            display: block;
-            width: 100%;
-            background-color: #3498db;
-            color: white;
-            padding: 12px 24px;
-            text-decoration: none;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 1em;
-            cursor: pointer;
-            transition: background-color 0.3s ease;
-            text-align: center;
-            box-sizing: border-box;
-        }
+    .nav-links a:hover,
+    .nav-links a[aria-current="page"] {
+      color: var(--teal);
+      font-weight: 650;
+    }
 
-        .button:hover {
-            background-color: #2980b9;
-        }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
 
-        .footer {
-            margin-top: auto;
-            padding-top: 40px;
-            font-size: 0.9em;
-            color: #777;
-            text-align: center;
-        }
-        
-        .success-message {
-            display: none;
-            margin-top: 20px;
-            padding: 15px;
-            background-color: #e8f8f5;
-            border: 1px solid #a3e4d7;
-            border-radius: 6px;
-            color: #117a65;
-            font-weight: 600;
-            text-align: center;
-        }
-    </style>
+    .brand {
+      font-size: 1.85rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      color: var(--teal);
+      margin: 0 0 6px;
+    }
+
+    h1 {
+      font-size: 1.48rem;
+      margin: 0 0 12px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    h2 {
+      font-size: 1.06rem;
+      margin: 0 0 10px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    p,
+    li {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.96rem;
+    }
+
+    ol,
+    ul {
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      margin-top: 20px;
+      box-shadow: 0 2px 12px rgba(15, 42, 36, 0.04);
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--ink);
+      font-size: 0.94rem;
+    }
+
+    input[type="email"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+      margin-bottom: 14px;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    input[type="email"]:focus,
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid var(--teal);
+      border-color: var(--teal);
+    }
+
+    button {
+      background: var(--teal);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 22px;
+      min-height: 46px;
+      font-size: 0.98rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--teal-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button.btn-secondary {
+      background: #eef6f3;
+      color: var(--teal);
+      border: 1px solid var(--line);
+    }
+
+    button.btn-secondary:hover:not(:disabled) {
+      background: #e1f0ea;
+    }
+
+    .note {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-line);
+      border-radius: 10px;
+      color: var(--danger);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .msg {
+      margin-top: 14px;
+      font-weight: 600;
+      color: var(--teal);
+      min-height: 1.3em;
+    }
+
+    .msg.error {
+      color: var(--danger);
+    }
+
+    .fine {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 650;
+      color: var(--ink);
+      font-size: 1rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details summary::after {
+      content: "+";
+      font-size: 1.2rem;
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    details[open] summary::after {
+      content: "\2212";
+    }
+
+    details .details-body {
+      margin-top: 14px;
+    }
+
+    a {
+      color: var(--teal);
+      overflow-wrap: anywhere;
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    @media (max-width: 600px) {
+      .site-nav {
+        padding: 10px 14px;
+      }
+
+      .nav-links {
+        gap: 10px;
+        font-size: 0.86rem;
+      }
+
+      main {
+        padding: 24px 14px 56px;
+      }
+
+      .panel {
+        padding: 18px;
+        border-radius: 14px;
+      }
+
+      .brand {
+        font-size: 1.55rem;
+      }
+
+      h1 {
+        font-size: 1.32rem;
+      }
+
+      button {
+        width: 100%;
+        min-height: 48px;
+      }
+    }
+  </style>
 </head>
 
 <body>
-    <div class="container">
-        <h1>Data Deletion Request</h1>
-        <p>At Mozarex, we value your privacy and your right to control your data. Please fill out the form below to request account or data deletion.</p>
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a class="nav-brand" href="/">Mozarex <span>&middot; AivekAI</span></a>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/aivekai">AivekAI</a>
+        <a href="/policy.html">Privacy &amp; Terms</a>
+        <a href="/data-deletion.html" aria-current="page">Account Deletion</a>
+      </div>
+    </nav>
+  </header>
 
-        <form id="deletionForm" onsubmit="submitDeletionRequest(event)">
-            <div class="form-group">
-                <label for="app">App Name</label>
-                <input type="text" id="app" required placeholder="e.g. AivekAI, Puratryx, StopTimetryx">
-            </div>
+  <main>
+    <p class="brand">AivekAI</p>
+    <h1>Request Account &amp; Data Deletion</h1>
+    <p>
+      Use this page to permanently delete your AivekAI account and associated personal data
+      without needing to install or open the mobile app. We will never ask for your password on this page.
+    </p>
 
-            <div class="form-group">
-                <label for="email">User Email Address</label>
-                <input type="email" id="email" required placeholder="your.email@example.com">
-            </div>
+    <div class="panel">
+      <h2>Option 1: Delete directly in the AivekAI app (fastest)</h2>
+      <ol>
+        <li>Open AivekAI while signed in to your account.</li>
+        <li>Go to <strong>Settings &rarr; Delete Account</strong>.</li>
+        <li>Review the notice and confirm permanent deletion.</li>
+      </ol>
+    </div>
 
-            <div class="form-group">
-                <label for="reason">Reason for Deletion (Optional)</label>
-                <textarea id="reason" placeholder="Please let us know why you would like your account deleted (optional)"></textarea>
-            </div>
+    <div class="panel">
+      <h2>Option 2: Web account deletion request (email confirmation)</h2>
+      <p>
+        Enter the email address associated with your AivekAI account. If an active account matches,
+        we will email a one-time confirmation link valid for 24 hours. For your privacy, this form
+        always displays the same confirmation message and never reveals whether an email address is registered.
+      </p>
+      <form id="deletion-form" novalidate>
+        <label for="email">AivekAI account email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required maxlength="320"
+          placeholder="you@example.com" />
+        <!-- Honeypot anti-bot field (hidden from real users) -->
+        <input type="text" name="company" id="company" tabindex="-1" autocomplete="off"
+          style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true" />
+        <button type="submit" id="submit-btn">Send confirmation link</button>
+      </form>
+      <p class="msg" id="status" role="status" aria-live="polite"></p>
+      <p class="fine">
+        Confirmation emails are typically delivered within a few minutes. Once you open the link and
+        confirm deletion, your account deletion begins immediately and is normally completed within minutes
+        (and no later than 30 days if manual support follow-up is required).
+      </p>
+      <p class="fine">
+        Need help or unable to access your registered email? Contact
+        <a href="mailto:info@mozarex.com?subject=AivekAI%20Account%20Deletion%20Support">info@mozarex.com</a>.
+      </p>
+    </div>
 
-            <button type="submit" class="button">Submit Deletion Request</button>
-        </form>
+    <div class="panel">
+      <h2>What is deleted vs. what may be retained</h2>
+      <ul>
+        <li>
+          <strong>Deleted or anonymised:</strong> Profile details (name, email, bio, photo, body metrics, goals,
+          and market settings), food diary and AI chat logs, weight history, saved meals and meal ideas,
+          food search history, hydration and notification preferences, dispatch logs, push tokens,
+          referral/credit activity, experiment/offer records, email verification send logs,
+          community posts, invitations, join requests, and memberships you created, uploaded
+          profile photos and authored post media, and your Firebase Authentication sign-in account.
+        </li>
+        <li>
+          <strong>Shared community groups:</strong> Posts you authored are deleted. If you created a group that has
+          other active members, the group remains available for those members (promoting another member to admin
+          if needed); sole-member groups are archived and their metadata and cover images are removed.
+        </li>
+        <li>
+          <strong>Retained for security, fraud prevention, and compliance:</strong> An anonymised internal profile
+          stub UUID (no personal details, protected against reactivation), store transaction ownership
+          (active rows marked as account-deleted) and subscription billing/notification ledger records,
+          minimal append-only deletion audit records, and one-way SHA-256 hashed web deletion request records
+          (never storing raw email addresses or tokens). Third-party analytics or attribution providers
+          (such as Google Firebase, PostHog, Kochava, and TikTok) retain pseudonymous event data under their own
+          policies.
+        </li>
+      </ul>
+      <div class="note">
+        <strong>Important regarding subscriptions:</strong> Deleting your AivekAI account does <strong>not</strong>
+        automatically cancel an active App Store or Google Play subscription. Cancel billing separately via:
+        <br />
+        &bull; <strong>Apple:</strong> Device Settings &rarr; Apple Account &rarr; Subscriptions
+        <br />
+        &bull; <strong>Google Play:</strong> Google Play &rarr; Payments &amp; subscriptions &rarr; Subscriptions
+        <br /><br />
+        Legitimate uncancelled Apple or Google purchases remain restorable where supported by verified store
+        ownership and Restore Purchases in accordance with platform and AivekAI recovery rules.
+      </div>
+    </div>
 
-        <div id="successMsg" class="success-message">
-            Request compiled! Opening your email client to send the request to info@mozarex.com...
+    <div class="panel">
+      <details id="other-apps-details">
+        <summary>Using another Mozarex app (e.g., Puratryx or StopTimetryx)?</summary>
+        <div class="details-body">
+          <p class="fine">
+            The automated confirmation-link form above applies to <strong>AivekAI</strong> accounts only.
+            To request account or data deletion for Puratryx, StopTimetryx, or another Mozarex product,
+            submit the email request below or contact
+            <a href="mailto:info@mozarex.com?subject=Mozarex%20App%20Data%20Deletion%20Request">info@mozarex.com</a>.
+            Requests are processed within 30 days.
+          </p>
+          <form id="other-app-form" novalidate>
+            <label for="other-app">Mozarex application</label>
+            <select id="other-app" name="other-app" required>
+              <option value="Puratryx">Puratryx</option>
+              <option value="StopTimetryx">StopTimetryx</option>
+              <option value="Other Mozarex Product">Other Mozarex Product</option>
+            </select>
+
+            <label for="other-email">Registered email address</label>
+            <input id="other-email" name="other-email" type="email" autocomplete="email" required maxlength="320"
+              placeholder="you@example.com" />
+
+            <label for="other-reason">Additional details (optional)</label>
+            <textarea id="other-reason" name="other-reason" maxlength="1000"
+              placeholder="Optional context to help us locate your account"></textarea>
+
+            <button type="submit" class="btn-secondary">Compose Deletion Email to Mozarex Support</button>
+          </form>
+          <p class="msg" id="other-status" role="status" aria-live="polite"></p>
         </div>
+      </details>
     </div>
 
-    <div class="footer">
-        &copy; 2026 Mozarex by Mozarex. All rights reserved.<br>
-        <a href="policy.html" style="color: #777; text-decoration: underline;">Privacy Policy</a>
-    </div>
+    <footer>
+      &copy; 2026 Mozarex &amp; AivekAI &middot;
+      <a href="/">Mozarex Home</a> &middot;
+      <a href="/aivekai">AivekAI</a> &middot;
+      <a href="/policy.html">Privacy Policy &amp; Service Terms</a> &middot;
+      <a href="mailto:info@mozarex.com">info@mozarex.com</a>
+    </footer>
+  </main>
 
-    <script>
-        function submitDeletionRequest(event) {
-            event.preventDefault();
-            const email = document.getElementById('email').value.trim();
-            const app = document.getElementById('app').value.trim();
-            const reason = document.getElementById('reason').value.trim();
-            
-            const subject = encodeURIComponent(`Data Deletion Request - ${app}`);
-            const body = encodeURIComponent(
-                `Hello Mozarex Support,\n\n` +
-                `I would like to request the permanent deletion of my account and all associated data for the following application:\n\n` +
-                `App Name: ${app}\n` +
-                `User Email: ${email}\n` +
-                `Reason for Request: ${reason || 'Not provided'}\n\n` +
-                `Please process this request within 30 days and confirm once completed.\n\n` +
-                `Thank you.`
-            );
-            
-            document.getElementById('successMsg').style.display = 'block';
-            
-            setTimeout(() => {
-                window.location.href = `mailto:info@mozarex.com?subject=${subject}&body=${body}`;
-            }, 1000);
+  <script>
+    (function () {
+      const SUPABASE_FUNCTIONS_BASE = 'https://nrunrjfmqczeowakjnjh.supabase.co/functions/v1';
+      const REQUEST_ENDPOINT = SUPABASE_FUNCTIONS_BASE + '/request-account-deletion-web';
+
+      const UNIFORM_MESSAGE =
+        'If an AivekAI account exists for that email address, a one-time deletion confirmation link has been sent. Please check your inbox and spam folder.';
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+      const form = document.getElementById('deletion-form');
+      const emailInput = document.getElementById('email');
+      const honeypotInput = document.getElementById('company');
+      const statusEl = document.getElementById('status');
+      const submitBtn = document.getElementById('submit-btn');
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        statusEl.className = 'msg';
+
+        const email = emailInput.value.trim();
+        const company = honeypotInput.value.trim();
+
+        if (!email || email.length > 320 || !EMAIL_RE.test(email)) {
+          statusEl.className = 'msg error';
+          statusEl.textContent = 'Please enter a valid email address.';
+          return;
         }
-    </script>
+
+        submitBtn.disabled = true;
+        statusEl.textContent = 'Submitting request\u2026';
+
+        try {
+          const response = await fetch(REQUEST_ENDPOINT, {
+            method: 'POST',
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, company: company })
+          });
+
+          if (response.ok) {
+            let payload = null;
+            try { payload = await response.json(); } catch (_) { }
+            statusEl.textContent = (payload && payload.message) ? payload.message : UNIFORM_MESSAGE;
+            emailInput.value = '';
+          } else if (response.status >= 500 || response.status === 404) {
+            statusEl.className = 'msg error';
+            statusEl.textContent =
+              'The automated deletion service is temporarily unavailable. Please try again shortly or email info@mozarex.com.';
+          } else {
+            statusEl.textContent = UNIFORM_MESSAGE;
+          }
+        } catch (_) {
+          statusEl.className = 'msg error';
+          statusEl.textContent =
+            'We could not reach the deletion service right now. Please check your internet connection and try again, or contact info@mozarex.com.';
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      const otherForm = document.getElementById('other-app-form');
+      const otherAppInput = document.getElementById('other-app');
+      const otherEmailInput = document.getElementById('other-email');
+      const otherReasonInput = document.getElementById('other-reason');
+      const otherStatusEl = document.getElementById('other-status');
+
+      otherForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        otherStatusEl.className = 'msg';
+
+        const app = (otherAppInput.value || '').trim();
+        const email = (otherEmailInput.value || '').trim();
+        const reason = (otherReasonInput.value || '').trim();
+
+        if (!email || email.length > 320 || !EMAIL_RE.test(email)) {
+          otherStatusEl.className = 'msg error';
+          otherStatusEl.textContent = 'Please enter a valid email address.';
+          return;
+        }
+
+        const subject = encodeURIComponent('Data Deletion Request - ' + app);
+        const body = encodeURIComponent(
+          'Hello Mozarex Support,\n\n' +
+          'I would like to request the permanent deletion of my account and all associated data for the following application:\n\n' +
+          'App Name: ' + app + '\n' +
+          'User Email: ' + email + '\n' +
+          'Additional Details: ' + (reason || 'Not provided') + '\n\n' +
+          'Please process this request within 30 days and confirm once completed.\n\n' +
+          'Thank you.'
+        );
+
+        otherStatusEl.textContent =
+          'Opening your email client to send the request to info@mozarex.com\u2026';
+        window.location.href = 'mailto:info@mozarex.com?subject=' + subject + '&body=' + body;
+      });
+    })();
+  </script>
 </body>
 
 </html>
